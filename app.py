@@ -16,6 +16,7 @@ import pandas as pd
 import streamlit as st
 
 from src import config, data_loader, weather
+from src import calibration
 from src.predict import build_prediction
 
 st.set_page_config(page_title="F1 Race Predictor", page_icon="🏁", layout="wide")
@@ -37,6 +38,14 @@ CURRENT_SEASON_DEFAULT = dt.date.today().year
 def _load(season: int, seasons_back: int):
     """Cached data load. Returns (results, default_target, offline, reason)."""
     return data_loader.load_all(season, seasons_back)
+
+
+@st.cache_data(show_spinner=False, ttl=60 * 60)
+def _auto_tau(season: int, seasons_back: int, nrows: int) -> float:
+    """Temperature fitted to the loaded results (cached; `nrows` busts the cache
+    when the data changes). Reuses the cached load, so this is the only extra work."""
+    results, *_ = _load(season, seasons_back)
+    return calibration.calibrate_tau(results, config.ModelConfig())
 
 
 @st.cache_data(show_spinner=False, ttl=60 * 60)
@@ -164,7 +173,12 @@ with st.sidebar:
     with st.expander("Advanced (optional)", expanded=False):
         st.caption("The defaults already account for the current regulations, so "
                    "you can leave them alone and just read off the prediction.")
-        cfg.tau = st.slider("Race randomness τ (base)", 0.6, 2.5, config.DEFAULT.tau, 0.05)
+        auto_tau = st.checkbox(
+            "Auto-calibrate race randomness (τ) from results", value=True,
+            help="Fits the temperature to recent finishing orders so the "
+                 "probabilities are calibrated to the data, with no manual tuning.")
+        if not auto_tau:
+            cfg.tau = st.slider("Race randomness τ (base)", 0.6, 2.5, config.DEFAULT.tau, 0.05)
         cfg.w_form = st.slider("Recent-form weight", 0.0, 1.0, config.DEFAULT.w_form, 0.05)
         cfg.w_track = st.slider("Circuit-affinity weight", 0.0, 1.0, config.DEFAULT.w_track, 0.05)
         cfg.w_dev = st.slider("Team-development weight", 0.0, 1.0, config.DEFAULT.w_dev, 0.05)
@@ -172,12 +186,19 @@ with st.sidebar:
                                       options=[5000, 10000, 20000, 50000],
                                       value=config.DEFAULT.n_sims)
 
+    # Temperature: fitted to the data by default (no tuning needed), or the manual
+    # value from Advanced when the user opted out.
+    if auto_tau:
+        cfg.tau = _auto_tau(int(season), cfg.seasons_back, len(results))
+
     st.divider()
     st.subheader("Status")
     if offline:
         st.warning("Offline — 2026 grid sample")
     else:
         st.success(f"Live · Jolpica-F1 · {len(results)} results")
+    if auto_tau:
+        st.caption(f"τ auto-calibrated to recent results: {cfg.tau:.2f}")
     if st.button("🔄 Refresh data", help="Re-fetch the latest results from "
                  "Jolpica-F1 (clears the cache)."):
         st.cache_data.clear()
