@@ -1,0 +1,13 @@
+# Lenient lint config: catches real errors without fighting the project's style.
+line-length = 100
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "I"]   # pyflakes, pycodestyle, import order
+ignore = [
+    "E501",   # line length is handled above; long strings/URLs are fine
+    "E741",   # ambiguous names (e.g. single-letter loop vars in math code)
+]
+
+[lint.per-file-ignores]
+"tests/*" = ["F401", "F811"]

@@ -233,6 +233,41 @@ def test_driver_number_lookup():
     assert tgt.number_of("not_a_real_driver") == "—"
 
 
+def test_calibrate_params_valid_and_safe():
+    from src import data_loader, calibration, config
+    res, _ = data_loader.load_sample()
+    weights, tau = calibration.calibrate_params(res, config.ModelConfig())
+    assert set(weights) == set(calibration.WEIGHT_KEYS)
+    for k, v in weights.items():
+        lo, hi = calibration.WEIGHT_BOUNDS[k]
+        assert lo <= v <= hi, (k, v)
+    assert 0.6 <= tau <= 2.5
+    # Thin data -> defaults, never an exception.
+    import pandas as pd
+    tiny = pd.DataFrame([dict(season=2026, round=1, circuit_id="c", driver="a",
+                              driver_name="A", constructor="T", position=1,
+                              mechanical_dnf=0, dnf=0, grid=1, wet=0)])
+    w, t = calibration.calibrate_params(tiny, config.ModelConfig())
+    assert w == {k: getattr(config.DEFAULT, k) for k in calibration.WEIGHT_KEYS}
+
+
+def test_validation_metrics_are_well_formed():
+    from src import data_loader, validation, config
+    res, _ = data_loader.load_sample()
+    out = validation.reliability_and_metrics(res, config.ModelConfig())
+    assert out is not None
+    m = out["metrics"]
+    assert 0.0 <= m["brier"] <= 2.0
+    assert 0.0 <= m["brier_uniform"] <= 2.0
+    assert m["logloss"] > 0.0
+    assert 0.0 <= m["top1"] <= 1.0
+    assert m["skill"] <= 1.0
+    for row in out["reliability"]:
+        assert 0.0 <= row["obs_freq"] <= 1.0
+        assert 0.0 <= row["mean_pred"] <= 1.0
+        assert row["count"] >= 1
+
+
 def test_calibration_recovers_known_temperature():
     # Orders sampled from Plackett-Luce at a known temperature must be best-fit by
     # a tau near that temperature -- the core of the auto-calibration.

@@ -1,13 +1,13 @@
 # Core
-streamlit>=1.40
-pandas>=2.0
-numpy>=1.24
+streamlit>=1.40,<2.0
+pandas>=2.0,<3.0
+numpy>=1.24,<3.0
 # F1 data (FastF1 >=3.7 sources from Jolpica-F1, the Ergast successor)
-fastf1>=3.7
+fastf1>=3.7,<4.0
 # Optional AI augmentation layer — open-source model via any OpenAI-compatible
 # endpoint (Ollama by default). `openai` is just the generic client library;
 # no OpenAI account or key is needed for a local server.
-openai>=1.40
+openai>=1.40,<3.0
 # Optional: recent-news retrieval to ground the open-source model
-feedparser>=6.0
-altair>=5.0
+feedparser>=6.0,<7.0
+altair>=5.0,<7.0

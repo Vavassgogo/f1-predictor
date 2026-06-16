@@ -1,5 +1,7 @@
 # F1 Race Predictor
 
+[![CI](https://github.com/vavassgogo/f1-predictor/actions/workflows/ci.yml/badge.svg)](https://github.com/vavassgogo/f1-predictor/actions/workflows/ci.yml)
+
 A probabilistic forecaster for upcoming Formula 1 races. It pulls historical
 results, rates every driver with a multiplayer Elo system, builds a strength
 score for the whole grid, and then simulates the race a few thousand times to get
@@ -7,8 +9,14 @@ win, podium, points, and DNF probabilities for whatever race is next on the
 calendar. There's also an optional AI layer that reads recent news and folds it in
 as a small, capped adjustment.
 
+The model fits its own free parameters to the data: the feature weights and the
+simulator temperature are calibrated from recent finishing orders by maximum
+likelihood (with a held-out check so the weights only change if they generalise),
+and the app reports its own probability calibration — see "Validation" below.
+
 It's an independent project. The maths and the reasoning behind each modelling
 choice live in `docs/`.
+
 
 ## Run it online (to share with friends)
 
@@ -249,3 +257,32 @@ replacement for the model.
 The full citation list (Luce 1959, Plackett 1975, Elo 1978, Yellott 1977,
 Maddison-Tarlow-Minka 2014, Box 1979) and the data-source licensing are in
 `docs/METHODOLOGY.md` and `docs/DATA_SOURCES.md`.
+
+## Validation
+
+The app does not just produce probabilities — it scores them. A walk-forward
+backtest predicts each recent race from prior results only (no hindsight) and
+measures:
+
+- **Brier score and log-loss** on the win outcome, against a uniform baseline, so
+  the model's edge is explicit (a *skill score* of `1 - Brier/Brier_uniform`).
+- **Top-1 hit rate** — how often the favourite actually won.
+- **A reliability diagram** — every driver's win probability is binned and the
+  observed win frequency in each bin is plotted against the predicted probability.
+  A calibrated model sits on the diagonal: a stated 20% chance happens ~20% of the
+  time.
+
+These appear in the app under "Validation & calibration (probability quality)" and
+are computed from whatever data is loaded, so the same figures describe the
+deployed model. The methodology is detailed in `docs/METHODOLOGY.md`.
+
+## Tests
+
+```
+python -m pytest tests/ -q
+```
+
+The suite covers the statistical invariants (probability normalisation, strength
+monotonicity, doubly-stochastic position matrix, DNF shrinkage), the
+parameter-calibration math (it recovers a known temperature from simulated
+orders), and the validation metrics. CI runs it on every push (Python 3.11 / 3.12).

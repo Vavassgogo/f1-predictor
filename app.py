@@ -16,7 +16,7 @@ import pandas as pd
 import streamlit as st
 
 from src import config, data_loader, weather
-from src import calibration, championship, accuracy, features
+from src import calibration, championship, accuracy, features, validation
 from src.predict import build_prediction
 
 st.set_page_config(page_title="F1 Race Predictor", page_icon="🏁", layout="wide")
@@ -41,11 +41,25 @@ def _load(season: int, seasons_back: int):
 
 
 @st.cache_data(show_spinner=False, ttl=60 * 60)
-def _auto_tau(season: int, seasons_back: int, nrows: int) -> float:
-    """Temperature fitted to the loaded results (cached; `nrows` busts the cache
-    when the data changes). Reuses the cached load, so this is the only extra work."""
+def _auto_params(season: int, seasons_back: int, nrows: int):
+    """Feature weights and temperature fitted to the loaded results (cached; `nrows`
+    busts the cache when the data changes). Reuses the cached load."""
     results, *_ = _load(season, seasons_back)
-    return calibration.calibrate_tau(results, config.ModelConfig())
+    return calibration.calibrate_params(results, config.ModelConfig())
+
+
+@st.cache_data(show_spinner=False, ttl=60 * 60)
+def _validation(season: int, seasons_back: int, nrows: int, tau: float, sig: str):
+    """Walk-forward validation metrics and a calibration reliability table for the
+    model as currently configured. Cached on the fitted parameters."""
+    results, *_ = _load(season, seasons_back)
+    cfg = config.ModelConfig()
+    cfg.tau = tau
+    for part in sig.split("|"):
+        if ":" in part:
+            k, v = part.split(":")
+            setattr(cfg, k, float(v))
+    return validation.reliability_and_metrics(results, cfg)
 
 
 @st.cache_data(show_spinner=False, ttl=30 * 60)
@@ -235,23 +249,29 @@ with st.sidebar:
     with st.expander("Advanced (optional)", expanded=False):
         st.caption("The defaults already account for the current regulations, so "
                    "you can leave them alone and just read off the prediction.")
-        auto_tau = st.checkbox(
-            "Auto-calibrate race randomness (τ) from results", value=True,
-            help="Fits the temperature to recent finishing orders so the "
-                 "probabilities are calibrated to the data, with no manual tuning.")
-        if not auto_tau:
+        auto_cal = st.checkbox(
+            "Auto-calibrate weights & temperature from results", value=True,
+            help="Fits the feature weights and the simulator temperature to recent "
+                 "finishing orders (Plackett-Luce likelihood, with a held-out check "
+                 "so the weights only change if they generalise). No manual tuning.")
+        if not auto_cal:
             cfg.tau = st.slider("Race randomness τ (base)", 0.6, 2.5, config.DEFAULT.tau, 0.05)
-        cfg.w_form = st.slider("Recent-form weight", 0.0, 1.0, config.DEFAULT.w_form, 0.05)
-        cfg.w_track = st.slider("Circuit-affinity weight", 0.0, 1.0, config.DEFAULT.w_track, 0.05)
-        cfg.w_dev = st.slider("Team-development weight", 0.0, 1.0, config.DEFAULT.w_dev, 0.05)
+            cfg.w_form = st.slider("Recent-form weight", 0.0, 1.0, config.DEFAULT.w_form, 0.05)
+            cfg.w_track = st.slider("Circuit-affinity weight", 0.0, 1.0, config.DEFAULT.w_track, 0.05)
+            cfg.w_dev = st.slider("Team-development weight", 0.0, 1.0, config.DEFAULT.w_dev, 0.05)
         cfg.n_sims = st.select_slider("Monte Carlo iterations",
                                       options=[5000, 10000, 20000, 50000],
                                       value=config.DEFAULT.n_sims)
 
-    # Temperature: fitted to the data by default (no tuning needed), or the manual
-    # value from Advanced when the user opted out.
-    if auto_tau:
-        cfg.tau = _auto_tau(int(season), cfg.seasons_back, len(results))
+    # Parameters: fitted to the data by default (no tuning needed), or the manual
+    # values from Advanced when the user opted out.
+    fitted_params = None
+    if auto_cal:
+        weights, tau = _auto_params(int(season), cfg.seasons_back, len(results))
+        cfg.tau = tau
+        for _k, _v in weights.items():
+            setattr(cfg, _k, _v)
+        fitted_params = (weights, tau)
 
     st.divider()
     st.subheader("Status")
@@ -259,8 +279,11 @@ with st.sidebar:
         st.warning("Offline — 2026 grid sample")
     else:
         st.success(f"Live · Jolpica-F1 · {len(results)} results")
-    if auto_tau:
-        st.caption(f"τ auto-calibrated to recent results: {cfg.tau:.2f}")
+    if fitted_params:
+        w, t = fitted_params
+        st.caption(
+            f"Auto-calibrated · τ={t:.2f} · form {w['w_form']:.2f}, "
+            f"quali {w['w_quali']:.2f}, track {w['w_track']:.2f}, dev {w['w_dev']:.2f}")
     if st.button("🔄 Refresh data", help="Re-fetch the latest results from "
                  "Jolpica-F1 (clears the cache)."):
         st.cache_data.clear()
@@ -689,6 +712,51 @@ with st.expander("Model accuracy (recent races)"):
             "how often the top pick won; ‘podium hit rate’ is the average share of the "
             "predicted top three that finished on the podium; ‘within ±3’ is the share "
             "of drivers who finished within three places of their predicted spot.")
+
+# Validation & calibration — walk-forward scoring against a uniform baseline, plus a
+# reliability curve showing whether the stated win probabilities match reality.
+with st.expander("Validation & calibration (probability quality)"):
+    val = _validation(int(season), cfg.seasons_back, len(results), float(cfg.tau),
+                      "|".join(f"{k}:{getattr(cfg, k):.3f}" for k in calibration.WEIGHT_KEYS))
+    if not val:
+        st.caption("Not enough completed races yet to validate the probabilities.")
+    else:
+        m = val["metrics"]
+        v1, v2, v3 = st.columns(3)
+        v1.metric("Brier (win)", f"{m['brier']:.3f}",
+                  delta=f"{m['brier'] - m['brier_uniform']:+.3f} vs uniform",
+                  delta_color="inverse")
+        v2.metric("Log-loss (win)", f"{m['logloss']:.3f}",
+                  delta=f"{m['logloss'] - m['logloss_uniform']:+.3f} vs uniform",
+                  delta_color="inverse")
+        v3.metric("Top-1 hit rate", _pct(m["top1"]))
+        st.caption(
+            f"Walk-forward over the last {m['n_races']} races: each is predicted from "
+            "prior results only, then scored on who actually won. Brier and log-loss "
+            "are lower-is-better; the model beats a uniform guess by a skill score of "
+            f"{m['skill']:.0%} (share of the uniform Brier removed).")
+
+        rel = pd.DataFrame(val["reliability"])
+        if not rel.empty:
+            diag = pd.DataFrame({"x": [0.0, rel["mean_pred"].max()],
+                                 "y": [0.0, rel["mean_pred"].max()]})
+            line = (alt.Chart(diag).mark_line(strokeDash=[5, 5], color=_ORANGE)
+                    .encode(x="x:Q", y="y:Q"))
+            pts = (alt.Chart(rel).mark_circle(color=_BLUE).encode(
+                x=alt.X("mean_pred:Q", title="Predicted win probability",
+                        scale=alt.Scale(domain=[0, float(rel["mean_pred"].max()) * 1.1])),
+                y=alt.Y("obs_freq:Q", title="Observed win frequency",
+                        scale=alt.Scale(domain=[0, 1])),
+                size=alt.Size("count:Q", title="predictions", legend=None),
+                tooltip=[alt.Tooltip("mean_pred:Q", format=".2f", title="predicted"),
+                         alt.Tooltip("obs_freq:Q", format=".2f", title="observed"),
+                         "count:Q"]))
+            st.altair_chart((line + pts).properties(height=300), use_container_width=True)
+            st.caption(
+                "Reliability diagram: every driver's win probability is binned, and "
+                "the observed win rate in each bin (blue) is compared to the dashed "
+                "diagonal of perfect calibration. Points on the line mean a stated "
+                "20% chance happens about 20% of the time.")
 
 # Transparency
 with st.expander("Model component breakdown (per driver)"):

@@ -445,3 +445,45 @@ Inspiration: the broad family of public F1 rating/prediction projects built on
 Ergast/FastF1 (fantasy tippers, Elo trackers). This implementation is original;
 the modelling choices (PL + Gumbel-max sampling, regime-aware temperature) and
 all code are the author's own.
+
+## Parameter calibration (fitted, not hand-set)
+
+The free parameters — the feature weights `w_form, w_track, w_dev, w_quali` and the
+simulator temperature `τ` — are fitted to the data rather than chosen by hand.
+
+The simulator draws finishing orders from a Plackett-Luce model: given strengths
+`θ`, the probability of an ordering is the product over positions of
+`softmax(θ/τ)` over the runners not yet placed. This is exactly the likelihood of
+an observed finishing order, so it can be evaluated in closed form with no Monte
+Carlo. For the most recent races we reconstruct `θ` leakage-free (each race uses
+only prior results) and minimise the summed negative log-likelihood of the actual
+classified finishing orders:
+
+- `τ` is fitted by a 1-D search over `[0.6, 2.5]`.
+- the weights are fitted by coordinate descent, lightly regularised toward the
+  defaults, at a fixed reference `τ`.
+
+Because a short history can overfit four weights, the weight fit is **guarded by a
+held-out split**: roughly a third of the races are withheld, and the fitted weights
+are accepted only if they lower the likelihood on those unseen races. Otherwise the
+defaults are kept. Both fits run once per data load and are cached, so they add no
+per-interaction cost and require no input from the user.
+
+## Validation and calibration
+
+Two distinct questions are answered separately:
+
+1. **Discrimination** — does the model rank the right drivers higher? Measured by
+   the Brier score and log-loss of the win probability against the 0/1 outcome,
+   and by the top-1 hit rate, each relative to a uniform baseline. The skill score
+   `1 - Brier_model / Brier_uniform` is the fraction of the baseline error removed.
+
+2. **Calibration** — are the stated probabilities honest? Measured by a reliability
+   diagram: pool every `(driver, race)` win probability from the walk-forward,
+   bin by predicted probability, and compare the mean predicted probability in each
+   bin to the observed win frequency. Perfect calibration lies on the diagonal;
+   points below it indicate over-confidence, above it under-confidence.
+
+All of this is walk-forward (strictly out-of-sample per race) and is surfaced in
+the app, so the reported numbers describe the model as deployed rather than a
+separate offline experiment.
