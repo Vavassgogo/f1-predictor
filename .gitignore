@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environment
+.venv/
+venv/
+
+# FastF1 / app cache (regenerated at runtime)
+.fastf1_cache/
+
+# Streamlit secrets — NEVER commit these
+.streamlit/secrets.toml
+
+# OS
+.DS_Store
+Thumbs.db

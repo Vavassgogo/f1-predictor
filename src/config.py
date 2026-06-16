@@ -1,0 +1,58 @@
+"""
+Central configuration.
+
+All model hyperparameters live here so they can be inspected, version-controlled
+and overridden from the UI without editing logic. Defaults were chosen from the
+backtest in tests/test_model.py (see METHODOLOGY.md, "Calibration").
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CACHE_DIR = ROOT / ".fastf1_cache"
+SAMPLE_DATA = ROOT / "data" / "sample_results.csv"
+
+JOLPICA_BASE = "http://api.jolpi.ca/ergast/f1"
+
+
+@dataclass
+class ModelConfig:
+    # Elo backbone
+    elo_k: float = 24.0
+    elo_base: float = 1500.0
+    elo_season_regression: float = 0.30   # pull toward mean between seasons
+
+    # Feature windows
+    form_half_life: float = 4.0           # races
+    form_window: int = 8
+    track_min_samples: int = 2
+    dnf_window: int = 16
+    dnf_prior_rate: float = 0.08
+    dnf_prior_strength: float = 10.0
+
+    # Strength assembly weights (logit per std-dev)
+    w_form: float = 0.35
+    w_track: float = 0.25
+    w_dev: float = 0.20                   # constructor development / upgrade adaptation
+
+    # Simulator
+    tau: float = 1.30                     # base temperature
+    n_sims: int = 20_000
+
+    # History depth used to build ratings
+    seasons_back: int = 4
+
+    # AI layer (open-source model via any OpenAI-compatible endpoint).
+    # Defaults target a local Ollama server running Google's Gemma 4; no API key,
+    # nothing leaves the machine. The one-click launcher installs Ollama and pulls
+    # this model automatically. Override with the F1_AI_* environment variables.
+    ai_max_adjustment: float = 0.40       # |Delta theta| cap, logit units
+    ai_base_url: str = "http://localhost:11434/v1"   # Ollama default
+    ai_model: str = "gemma4:e4b"          # Gemma 4 (open-weight, Apache-2.0)
+    ai_news_items: int = 12               # recent headlines retrieved for grounding
+
+
+DEFAULT = ModelConfig()

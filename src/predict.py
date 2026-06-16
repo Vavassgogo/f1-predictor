@@ -1,0 +1,120 @@
+"""
+Prediction pipeline orchestrator.
+
+Single entry point used by the UI and the tests. Wires together:
+
+    data_loader -> features -> ratings -> regulations -> (optional) ai_layer
+                -> simulator -> PredictionReport
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+
+from . import config, data_loader, features, ratings, regulations, simulator
+from .ai_layer import AIResult, augment
+
+
+@dataclass
+class PredictionReport:
+    target: data_loader.RaceTarget
+    table: list[dict]
+    sim: simulator.SimulationResult
+    regime: regulations.RegimeContext
+    tau_used: float
+    ai: AIResult
+    offline: bool
+    components: dict = field(default_factory=dict)
+
+
+def build_prediction(
+    current_season: int,
+    cfg: config.ModelConfig = config.DEFAULT,
+    use_ai: bool = False,
+    results: pd.DataFrame | None = None,
+    target: data_loader.RaceTarget | None = None,
+    offline: bool | None = None,
+    seed: int | None = 42,
+) -> PredictionReport:
+    """
+    Produce a full prediction for the next race of `current_season`.
+
+    If `results`/`target` are supplied they are used directly (used by tests and
+    by the UI to avoid re-fetching); otherwise data is loaded via data_loader.
+    """
+    if results is None or target is None:
+        results, target, offline = data_loader.load_all(current_season, cfg.seasons_back)
+    offline = bool(offline)
+
+    regime = regulations.regime_for(target.season, target.races_completed_this_season)
+
+    drivers = target.drivers
+    team_of = target.constructors or {}
+
+    elo = ratings.compute_elo(
+        results, k_factor=cfg.elo_k, base=cfg.elo_base,
+        regression_to_mean=cfg.elo_season_regression,
+    )
+
+    form_z = features.recent_form(
+        results, drivers, half_life=cfg.form_half_life, window=cfg.form_window)
+    track_z = features.track_affinity(
+        results, drivers, target.circuit_id, min_samples=cfg.track_min_samples)
+    dev_z = features.constructor_development(results, drivers, team_of)
+    recent = features.last_n_results(results, drivers, n=5)
+    dnf = features.dnf_rate(
+        results, drivers, window=cfg.dnf_window,
+        prior_rate=cfg.dnf_prior_rate, prior_strength=cfg.dnf_prior_strength)
+
+    # Optional AI augmentation (open-source model + retrieved news)
+    ai = AIResult(enabled=False, status="AI layer not requested.")
+    if use_ai:
+        regime_note = (
+            f"{target.season} is a technical regulation reset year "
+            f"(new power unit + active aerodynamics); pecking order uncertain."
+            if regime.is_reset_year else
+            f"Stable regulation regime (since {regime.regime_start})."
+        )
+        ai = augment(
+            drivers, target.driver_names or {}, team_of, recent, dev_z,
+            target.name, target.season, target.round, target.circuit_id,
+            regime_note, cfg,
+        )
+
+    theta = ratings.assemble_theta(
+        drivers, elo, form_z=form_z, track_z=track_z, dev_z=dev_z,
+        ai_adj=ai.adjustments if ai.enabled else None,
+        w_form=cfg.w_form, w_track=cfg.w_track, w_dev=cfg.w_dev,
+    )
+    p_dnf = np.array([dnf.get(d, cfg.dnf_prior_rate) for d in drivers])
+
+    tau = cfg.tau * regime.tau_multiplier
+
+    sim = simulator.simulate_race(
+        drivers, theta, p_dnf, tau=tau, n_sims=cfg.n_sims, seed=seed)
+
+    # Attach human-readable identity + explicit recent results to every row.
+    table = sim.as_table()
+    for row in table:
+        d = row["driver"]
+        row["driver_name"] = target.name_of(d)
+        row["team"] = target.team_of(d)
+        row["recent"] = recent.get(d, [])
+
+    components = {
+        "elo": {d: round(elo.get(d, cfg.elo_base), 1) for d in drivers},
+        "form_z": {d: round(form_z.get(d, 0.0), 3) for d in drivers},
+        "track_z": {d: round(track_z.get(d, 0.0), 3) for d in drivers},
+        "dev_z": {d: round(dev_z.get(d, 0.0), 3) for d in drivers},
+        "theta": {d: round(float(theta[i]), 3) for i, d in enumerate(drivers)},
+        "p_dnf": {d: round(float(p_dnf[i]), 3) for i, d in enumerate(drivers)},
+        "recent": recent,
+    }
+
+    return PredictionReport(
+        target=target, table=table, sim=sim, regime=regime,
+        tau_used=tau, ai=ai, offline=offline, components=components,
+    )

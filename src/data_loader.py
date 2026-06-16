@@ -1,0 +1,412 @@
+"""
+Data ingestion.
+
+Primary source: the Jolpica-F1 API (the maintained successor to Ergast,
+which shut down at the end of 2024), accessed through FastF1's `ergast`
+interface. FastF1 transparently handles caching and rate limiting.
+
+The loader normalises everything into a single long-format results table:
+
+    season | round | circuit_id | driver | position | mechanical_dnf
+
+If FastF1 is unavailable or the network is unreachable, the loader falls back
+to a bundled, clearly-labelled illustrative sample so the application still
+launches and demonstrates the full pipeline offline.
+
+No API key is required for Jolpica-F1.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from dataclasses import dataclass
+
+import pandas as pd
+
+from . import config
+
+# Ergast/Jolpica race-status strings attributable to the car rather than the
+# driver or external factors. Used to separate mechanical reliability from
+# racing incidents.
+MECHANICAL_STATUS = {
+    "Engine", "Gearbox", "Transmission", "Clutch", "Hydraulics", "Electrical",
+    "Electronics", "Power Unit", "Power loss", "Turbo", "Fuel system", "Fuel",
+    "Battery", "ERS", "MGU-K", "MGU-H", "Cooling", "Water leak", "Oil leak",
+    "Oil pressure", "Overheating", "Brakes", "Suspension", "Driveshaft",
+    "Wheel", "Exhaust", "Throttle", "Vibrations", "Mechanical", "Radiator",
+    "Differential", "Spark plugs", "Fuel pressure", "Fuel pump",
+}
+FINISHED_PREFIXES = ("Finished", "+")  # "+1 Lap", "+2 Laps", etc.
+
+
+@dataclass
+class RaceTarget:
+    season: int
+    round: int
+    name: str
+    circuit_id: str
+    date: str
+    drivers: list[str]
+    races_completed_this_season: int
+    offline: bool = False
+    # Human-readable maps keyed by the driver identifier used throughout the
+    # pipeline. Populated for both live and offline data so the UI never has to
+    # show bare codes.
+    driver_names: dict = None        # driver_id -> "Given Family"
+    constructors: dict = None        # driver_id -> "Team name"
+
+    def __post_init__(self):
+        if self.driver_names is None:
+            self.driver_names = {}
+        if self.constructors is None:
+            self.constructors = {}
+
+    def name_of(self, driver_id: str) -> str:
+        return self.driver_names.get(driver_id, driver_id)
+
+    def team_of(self, driver_id: str) -> str:
+        return self.constructors.get(driver_id, "")
+
+
+def _is_mechanical(status: str) -> bool:
+    return str(status) in MECHANICAL_STATUS
+
+
+def _ergast():
+    import tempfile
+    from pathlib import Path
+
+    import fastf1
+    from fastf1.ergast import Ergast
+    # FastF1 refuses to enable caching on a non-existent directory, so the
+    # directory MUST exist before enable_cache(). On read-only or ephemeral
+    # hosts (e.g. Streamlit Community Cloud) the repo dir may not be writable,
+    # so fall back to a guaranteed-writable temp directory.
+    for cache_dir in (config.CACHE_DIR,
+                      Path(tempfile.gettempdir()) / "f1_predictor_cache"):
+        try:
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            fastf1.Cache.enable_cache(str(cache_dir))
+            break
+        except Exception:
+            continue
+    return Ergast(result_type="pandas", auto_cast=True)
+
+
+def _detect(colnames, candidates):
+    for c in candidates:
+        if c in colnames:
+            return c
+    return None
+
+
+def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str) -> pd.DataFrame:
+    cols = set(df.columns)
+    driver_col = _detect(cols, ["driverId", "driverCode", "code", "familyName"])
+    pos_col = _detect(cols, ["position", "positionText"])
+    status_col = _detect(cols, ["status"])
+    given_col = _detect(cols, ["givenName"])
+    family_col = _detect(cols, ["familyName"])
+    code_col = _detect(cols, ["driverCode", "code"])
+    cons_col = _detect(cols, ["constructorName", "constructorId"])
+    if driver_col is None or pos_col is None:
+        raise ValueError("unexpected results schema from data source")
+
+    out = pd.DataFrame()
+    out["driver"] = df[driver_col].astype(str)
+
+    # Readable full name: "Given Family", falling back to code or id.
+    if given_col and family_col:
+        out["driver_name"] = (df[given_col].astype(str).str.strip() + " "
+                              + df[family_col].astype(str).str.strip()).str.strip()
+    elif family_col:
+        out["driver_name"] = df[family_col].astype(str)
+    elif code_col:
+        out["driver_name"] = df[code_col].astype(str)
+    else:
+        out["driver_name"] = out["driver"]
+
+    out["constructor"] = df[cons_col].astype(str) if cons_col else ""
+
+    out["position"] = pd.to_numeric(df[pos_col], errors="coerce")
+    # Retirements without a numeric classified position sink to the back.
+    out["position"] = out["position"].fillna(out["position"].max(skipna=True))
+    if status_col:
+        out["mechanical_dnf"] = df[status_col].apply(_is_mechanical).astype(int)
+    else:
+        out["mechanical_dnf"] = 0
+    out["season"] = season
+    out["round"] = rnd
+    out["circuit_id"] = circuit_id
+    return out[["season", "round", "circuit_id", "driver", "driver_name",
+                "constructor", "position", "mechanical_dnf"]]
+
+
+def load_results(seasons: list[int]) -> pd.DataFrame:
+    """Pull race results for the given seasons from Jolpica-F1 via FastF1."""
+    ergast = _ergast()
+    frames = []
+    for season in seasons:
+        schedule = ergast.get_race_schedule(season)
+        for _, row in schedule.iterrows():
+            rnd = int(row["round"])
+            circuit_id = str(row.get("circuitId", row.get("circuitId", f"r{rnd}")))
+            try:
+                resp = ergast.get_race_results(season=season, round=rnd)
+                content = resp.content[0] if resp.content else None
+            except Exception:
+                content = None
+            if content is None or len(content) == 0:
+                continue
+            frames.append(_normalise_results(content, season, rnd, circuit_id))
+    if not frames:
+        raise RuntimeError("no results returned from data source")
+    return pd.concat(frames, ignore_index=True)
+
+
+def next_race_target(current_season: int) -> RaceTarget:
+    """
+    Identify the next unraced event of the current season. If the season is
+    complete (or the schedule is unavailable), fall back to the most recent
+    event so the app still has a concrete target to predict.
+    """
+    ergast = _ergast()
+    schedule = ergast.get_race_schedule(current_season)
+    today = dt.date.today()
+    schedule = schedule.sort_values("round")
+
+    def _date(row):
+        d = row.get("raceDate", row.get("date"))
+        return pd.to_datetime(d).date() if pd.notna(d) else None
+
+    upcoming = None
+    completed = 0
+    for _, row in schedule.iterrows():
+        d = _date(row)
+        if d is not None and d >= today and upcoming is None:
+            upcoming = row
+        if d is not None and d < today:
+            completed += 1
+    target_row = upcoming if upcoming is not None else schedule.iloc[-1]
+
+    rnd = int(target_row["round"])
+    circuit_id = str(target_row.get("circuitId", f"r{rnd}"))
+    name = str(target_row.get("raceName", f"Round {rnd}"))
+    rdate = str(target_row.get("raceDate", target_row.get("date", "")))
+
+    # Entry list = classification of the most recently completed race.
+    drivers, names, teams = _current_field(ergast, current_season, rnd)
+
+    return RaceTarget(
+        season=current_season, round=rnd, name=name, circuit_id=circuit_id,
+        date=rdate, drivers=drivers, races_completed_this_season=completed,
+        driver_names=names, constructors=teams,
+    )
+
+
+def _field_maps(content) -> tuple[list[str], dict, dict]:
+    """From a results dataframe, return (driver_ids, name_map, team_map)."""
+    cols = set(content.columns)
+    idc = _detect(cols, ["driverId", "driverCode", "code", "familyName"])
+    given = _detect(cols, ["givenName"])
+    family = _detect(cols, ["familyName"])
+    code = _detect(cols, ["driverCode", "code"])
+    cons = _detect(cols, ["constructorName", "constructorId"])
+    ids = content[idc].astype(str).tolist()
+    names, teams = {}, {}
+    for _, row in content.iterrows():
+        did = str(row[idc])
+        if given and family:
+            names[did] = f"{row[given]} {row[family]}".strip()
+        elif family:
+            names[did] = str(row[family])
+        elif code:
+            names[did] = str(row[code])
+        else:
+            names[did] = did
+        teams[did] = str(row[cons]) if cons else ""
+    return ids, names, teams
+
+
+def _current_field(ergast, season: int, target_round: int) -> tuple[list[str], dict, dict]:
+    for rnd in range(target_round - 1, 0, -1):
+        try:
+            resp = ergast.get_race_results(season=season, round=rnd)
+            content = resp.content[0] if resp.content else None
+        except Exception:
+            content = None
+        if content is not None and len(content):
+            return _field_maps(content)
+    # Season just started: use last race of previous season.
+    try:
+        resp = ergast.get_race_results(season=season - 1, round=1)
+    except Exception:
+        return [], {}, {}
+    content = resp.content[0] if resp.content else None
+    if content is None:
+        return [], {}, {}
+    return _field_maps(content)
+
+
+# ---------------------------------------------------------------------------
+# Offline fallback
+# ---------------------------------------------------------------------------
+
+def load_sample() -> tuple[pd.DataFrame, RaceTarget]:
+    """Load the bundled illustrative dataset (no network required)."""
+    df = pd.read_csv(config.SAMPLE_DATA)
+    # Back-compat: synthesise readable labels if an older sample lacks them.
+    if "driver_name" not in df.columns:
+        df["driver_name"] = df["driver"]
+    if "constructor" not in df.columns:
+        df["constructor"] = ""
+    last_season = int(df["season"].max())
+    season_df = df[df["season"] == last_season]
+    last_round = int(season_df["round"].max())
+    field_df = season_df[season_df["round"] == last_round]
+    field = field_df["driver"].tolist()
+    names = dict(zip(field_df["driver"], field_df["driver_name"]))
+    teams = dict(zip(field_df["driver"], field_df["constructor"]))
+    target = RaceTarget(
+        season=last_season,
+        round=last_round + 1,
+        name="Illustrative Next Round (sample data)",
+        circuit_id=field_df["circuit_id"].iloc[0],
+        date="",
+        drivers=field,
+        races_completed_this_season=last_round,
+        offline=True,
+        driver_names=names,
+        constructors=teams,
+    )
+    return df, target
+
+
+def load_all(current_season: int, seasons_back: int):
+    """
+    Top-level entry point. Returns (results, target, offline_flag, reason).
+
+    Attempts the live source; on any failure, returns the bundled sample and a
+    human-readable `reason` string explaining why live data was unavailable
+    (empty string when live data loaded successfully).
+    """
+    try:
+        seasons = list(range(current_season - seasons_back + 1, current_season + 1))
+        results = load_results(seasons)
+        target = next_race_target(current_season)
+        if not target.drivers:
+            raise RuntimeError("the data source returned an empty entry list")
+        return results, target, False, ""
+    except Exception as e:  # noqa: BLE001
+        df, target = load_sample()
+        reason = f"{type(e).__name__}: {e}"
+        return df, target, True, reason
+
+
+# ---------------------------------------------------------------------------
+# Race selection (choose any race, not only the next one)
+# ---------------------------------------------------------------------------
+
+def get_schedule(season: int) -> list[dict]:
+    """
+    Return the full calendar for a season as a list of
+    {round, name, circuit_id, date, completed} dicts (live source).
+    Raises on failure so the caller can fall back to the offline schedule.
+    """
+    ergast = _ergast()
+    schedule = ergast.get_race_schedule(season).sort_values("round")
+    today = dt.date.today()
+    out = []
+    for _, row in schedule.iterrows():
+        d = row.get("raceDate", row.get("date"))
+        ddate = pd.to_datetime(d).date() if pd.notna(d) else None
+        out.append({
+            "round": int(row["round"]),
+            "name": str(row.get("raceName", f"Round {int(row['round'])}")),
+            "circuit_id": str(row.get("circuitId", f"r{int(row['round'])}")),
+            "date": str(row.get("raceDate", row.get("date", ""))),
+            "completed": bool(ddate is not None and ddate < today),
+        })
+    return out
+
+
+def schedule_from_results(results: pd.DataFrame, season: int) -> list[dict]:
+    """
+    Build a race list from already-loaded results (offline or as a fallback).
+    Every round present is 'completed'; one extra 'next round' entry is appended.
+    """
+    sdf = results[results["season"] == season].sort_values("round")
+    out = []
+    for rnd in sdf["round"].unique():
+        rrows = sdf[sdf["round"] == rnd]
+        out.append({
+            "round": int(rnd),
+            "name": f"Round {int(rnd)}",
+            "circuit_id": str(rrows["circuit_id"].iloc[0]),
+            "date": "",
+            "completed": True,
+        })
+    if out:
+        nxt = out[-1]["round"] + 1
+        out.append({"round": nxt, "name": f"Round {nxt} (next)",
+                    "circuit_id": out[-1]["circuit_id"], "date": "", "completed": False})
+    return out
+
+
+def _name_team_maps(results: pd.DataFrame) -> tuple[dict, dict]:
+    """Latest known display name and constructor for each driver in `results`."""
+    df = results.sort_values(["season", "round"])
+    names, teams = {}, {}
+    has_name = "driver_name" in df.columns
+    has_team = "constructor" in df.columns
+    for d, sub in df.groupby("driver"):
+        last = sub.iloc[-1]
+        names[str(d)] = str(last["driver_name"]) if has_name else str(d)
+        teams[str(d)] = str(last["constructor"]) if has_team else ""
+    return names, teams
+
+
+def filter_history(results: pd.DataFrame, season: int, rnd: int) -> pd.DataFrame:
+    """Rows strictly before (season, rnd) — prevents leaking the target race."""
+    return results[(results["season"] < season) |
+                   ((results["season"] == season) & (results["round"] < rnd))].copy()
+
+
+def target_for_round(results: pd.DataFrame, season: int, rnd: int,
+                     name: str | None = None, circuit_id: str | None = None,
+                     date: str = "", offline: bool = False) -> RaceTarget:
+    """
+    Build a RaceTarget for an arbitrary (season, round) using only history.
+
+    The entry list is taken from the most recent completed race before the
+    target, so the prediction uses the grid as it stood going into that race.
+    """
+    history = filter_history(results, season, rnd)
+    names, teams = _name_team_maps(results)
+
+    # Field = drivers in the latest race strictly before the target.
+    if not history.empty:
+        last_season = int(history["season"].max())
+        last_rounds = history[history["season"] == last_season]
+        last_round = int(last_rounds["round"].max())
+        field = last_rounds[last_rounds["round"] == last_round]["driver"].astype(str).tolist()
+    else:
+        field = []
+
+    # Circuit: prefer an explicit value, else the round's own circuit if present.
+    if circuit_id is None:
+        same = results[(results["season"] == season) & (results["round"] == rnd)]
+        circuit_id = str(same["circuit_id"].iloc[0]) if not same.empty else (
+            str(history["circuit_id"].iloc[-1]) if not history.empty else f"r{rnd}")
+
+    completed_before = int(
+        results[(results["season"] == season) & (results["round"] < rnd)]["round"].nunique())
+
+    return RaceTarget(
+        season=season, round=rnd,
+        name=name or f"Round {rnd}",
+        circuit_id=circuit_id, date=date, drivers=field,
+        races_completed_this_season=completed_before, offline=offline,
+        driver_names={d: names.get(d, d) for d in field},
+        constructors={d: teams.get(d, "") for d in field},
+    )

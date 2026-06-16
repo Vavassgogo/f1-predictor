@@ -1,0 +1,661 @@
+season,round,circuit_id,driver,driver_name,constructor,position,mechanical_dnf
+2024,1,albert_park,hamilton,Lewis Hamilton,Ferrari,1,0
+2024,1,albert_park,norris,Lando Norris,McLaren,2,0
+2024,1,albert_park,antonelli,Kimi Antonelli,Mercedes,3,0
+2024,1,albert_park,russell,George Russell,Mercedes,4,0
+2024,1,albert_park,leclerc,Charles Leclerc,Ferrari,5,0
+2024,1,albert_park,hadjar,Isack Hadjar,Red Bull,6,0
+2024,1,albert_park,bearman,Oliver Bearman,Haas,7,0
+2024,1,albert_park,lindblad,Arvid Lindblad,Racing Bulls,8,0
+2024,1,albert_park,gasly,Pierre Gasly,Alpine,9,0
+2024,1,albert_park,piastri,Oscar Piastri,McLaren,10,0
+2024,1,albert_park,verstappen,Max Verstappen,Red Bull,11,0
+2024,1,albert_park,bottas,Valtteri Bottas,Cadillac,12,0
+2024,1,albert_park,sainz,Carlos Sainz,Williams,13,0
+2024,1,albert_park,lawson,Liam Lawson,Racing Bulls,14,0
+2024,1,albert_park,hulkenberg,Nico Hulkenberg,Audi,15,0
+2024,1,albert_park,bortoleto,Gabriel Bortoleto,Audi,16,0
+2024,1,albert_park,perez,Sergio Perez,Cadillac,17,0
+2024,1,albert_park,stroll,Lance Stroll,Aston Martin,18,0
+2024,1,albert_park,alonso,Fernando Alonso,Aston Martin,19,0
+2024,1,albert_park,colapinto,Franco Colapinto,Alpine,20,0
+2024,1,albert_park,ocon,Esteban Ocon,Haas,21,0
+2024,1,albert_park,albon,Alex Albon,Williams,22,1
+2024,2,shanghai,russell,George Russell,Mercedes,1,0
+2024,2,shanghai,gasly,Pierre Gasly,Alpine,2,0
+2024,2,shanghai,norris,Lando Norris,McLaren,3,0
+2024,2,shanghai,hadjar,Isack Hadjar,Red Bull,4,0
+2024,2,shanghai,hamilton,Lewis Hamilton,Ferrari,5,0
+2024,2,shanghai,piastri,Oscar Piastri,McLaren,6,0
+2024,2,shanghai,bearman,Oliver Bearman,Haas,7,0
+2024,2,shanghai,verstappen,Max Verstappen,Red Bull,8,0
+2024,2,shanghai,sainz,Carlos Sainz,Williams,9,0
+2024,2,shanghai,bortoleto,Gabriel Bortoleto,Audi,10,0
+2024,2,shanghai,antonelli,Kimi Antonelli,Mercedes,11,0
+2024,2,shanghai,lawson,Liam Lawson,Racing Bulls,12,0
+2024,2,shanghai,ocon,Esteban Ocon,Haas,13,0
+2024,2,shanghai,lindblad,Arvid Lindblad,Racing Bulls,14,0
+2024,2,shanghai,colapinto,Franco Colapinto,Alpine,15,0
+2024,2,shanghai,stroll,Lance Stroll,Aston Martin,16,0
+2024,2,shanghai,hulkenberg,Nico Hulkenberg,Audi,17,0
+2024,2,shanghai,albon,Alex Albon,Williams,18,0
+2024,2,shanghai,bottas,Valtteri Bottas,Cadillac,19,0
+2024,2,shanghai,perez,Sergio Perez,Cadillac,20,0
+2024,2,shanghai,leclerc,Charles Leclerc,Ferrari,21,1
+2024,2,shanghai,alonso,Fernando Alonso,Aston Martin,22,1
+2024,3,suzuka,piastri,Oscar Piastri,McLaren,1,0
+2024,3,suzuka,ocon,Esteban Ocon,Haas,2,0
+2024,3,suzuka,hadjar,Isack Hadjar,Red Bull,3,0
+2024,3,suzuka,norris,Lando Norris,McLaren,4,0
+2024,3,suzuka,albon,Alex Albon,Williams,5,0
+2024,3,suzuka,russell,George Russell,Mercedes,6,0
+2024,3,suzuka,verstappen,Max Verstappen,Red Bull,7,0
+2024,3,suzuka,leclerc,Charles Leclerc,Ferrari,8,0
+2024,3,suzuka,bortoleto,Gabriel Bortoleto,Audi,9,0
+2024,3,suzuka,antonelli,Kimi Antonelli,Mercedes,10,0
+2024,3,suzuka,gasly,Pierre Gasly,Alpine,11,0
+2024,3,suzuka,stroll,Lance Stroll,Aston Martin,12,0
+2024,3,suzuka,hamilton,Lewis Hamilton,Ferrari,13,0
+2024,3,suzuka,colapinto,Franco Colapinto,Alpine,14,0
+2024,3,suzuka,lawson,Liam Lawson,Racing Bulls,15,0
+2024,3,suzuka,bottas,Valtteri Bottas,Cadillac,16,0
+2024,3,suzuka,lindblad,Arvid Lindblad,Racing Bulls,17,0
+2024,3,suzuka,alonso,Fernando Alonso,Aston Martin,18,1
+2024,3,suzuka,hulkenberg,Nico Hulkenberg,Audi,19,1
+2024,3,suzuka,sainz,Carlos Sainz,Williams,20,1
+2024,3,suzuka,bearman,Oliver Bearman,Haas,21,1
+2024,3,suzuka,perez,Sergio Perez,Cadillac,22,1
+2024,4,bahrain,norris,Lando Norris,McLaren,1,0
+2024,4,bahrain,verstappen,Max Verstappen,Red Bull,2,0
+2024,4,bahrain,sainz,Carlos Sainz,Williams,3,0
+2024,4,bahrain,albon,Alex Albon,Williams,4,0
+2024,4,bahrain,leclerc,Charles Leclerc,Ferrari,5,0
+2024,4,bahrain,russell,George Russell,Mercedes,6,0
+2024,4,bahrain,bortoleto,Gabriel Bortoleto,Audi,7,0
+2024,4,bahrain,antonelli,Kimi Antonelli,Mercedes,8,0
+2024,4,bahrain,lindblad,Arvid Lindblad,Racing Bulls,9,0
+2024,4,bahrain,gasly,Pierre Gasly,Alpine,10,0
+2024,4,bahrain,piastri,Oscar Piastri,McLaren,11,0
+2024,4,bahrain,hadjar,Isack Hadjar,Red Bull,12,0
+2024,4,bahrain,hulkenberg,Nico Hulkenberg,Audi,13,0
+2024,4,bahrain,bearman,Oliver Bearman,Haas,14,0
+2024,4,bahrain,hamilton,Lewis Hamilton,Ferrari,15,0
+2024,4,bahrain,alonso,Fernando Alonso,Aston Martin,16,0
+2024,4,bahrain,perez,Sergio Perez,Cadillac,17,0
+2024,4,bahrain,lawson,Liam Lawson,Racing Bulls,18,0
+2024,4,bahrain,stroll,Lance Stroll,Aston Martin,19,0
+2024,4,bahrain,bottas,Valtteri Bottas,Cadillac,20,0
+2024,4,bahrain,ocon,Esteban Ocon,Haas,21,0
+2024,4,bahrain,colapinto,Franco Colapinto,Alpine,22,1
+2024,5,jeddah,sainz,Carlos Sainz,Williams,1,0
+2024,5,jeddah,russell,George Russell,Mercedes,2,0
+2024,5,jeddah,verstappen,Max Verstappen,Red Bull,3,0
+2024,5,jeddah,alonso,Fernando Alonso,Aston Martin,4,0
+2024,5,jeddah,antonelli,Kimi Antonelli,Mercedes,5,0
+2024,5,jeddah,piastri,Oscar Piastri,McLaren,6,0
+2024,5,jeddah,hulkenberg,Nico Hulkenberg,Audi,7,0
+2024,5,jeddah,hadjar,Isack Hadjar,Red Bull,8,0
+2024,5,jeddah,gasly,Pierre Gasly,Alpine,9,0
+2024,5,jeddah,albon,Alex Albon,Williams,10,0
+2024,5,jeddah,bearman,Oliver Bearman,Haas,11,0
+2024,5,jeddah,hamilton,Lewis Hamilton,Ferrari,12,0
+2024,5,jeddah,lawson,Liam Lawson,Racing Bulls,13,0
+2024,5,jeddah,leclerc,Charles Leclerc,Ferrari,14,0
+2024,5,jeddah,colapinto,Franco Colapinto,Alpine,15,0
+2024,5,jeddah,bortoleto,Gabriel Bortoleto,Audi,16,0
+2024,5,jeddah,stroll,Lance Stroll,Aston Martin,17,0
+2024,5,jeddah,lindblad,Arvid Lindblad,Racing Bulls,18,0
+2024,5,jeddah,ocon,Esteban Ocon,Haas,19,0
+2024,5,jeddah,bottas,Valtteri Bottas,Cadillac,20,0
+2024,5,jeddah,norris,Lando Norris,McLaren,21,1
+2024,5,jeddah,perez,Sergio Perez,Cadillac,22,1
+2024,6,miami,russell,George Russell,Mercedes,1,0
+2024,6,miami,lindblad,Arvid Lindblad,Racing Bulls,2,0
+2024,6,miami,norris,Lando Norris,McLaren,3,0
+2024,6,miami,antonelli,Kimi Antonelli,Mercedes,4,0
+2024,6,miami,ocon,Esteban Ocon,Haas,5,0
+2024,6,miami,perez,Sergio Perez,Cadillac,6,0
+2024,6,miami,leclerc,Charles Leclerc,Ferrari,7,0
+2024,6,miami,lawson,Liam Lawson,Racing Bulls,8,0
+2024,6,miami,piastri,Oscar Piastri,McLaren,9,0
+2024,6,miami,verstappen,Max Verstappen,Red Bull,10,0
+2024,6,miami,hulkenberg,Nico Hulkenberg,Audi,11,0
+2024,6,miami,gasly,Pierre Gasly,Alpine,12,0
+2024,6,miami,sainz,Carlos Sainz,Williams,13,0
+2024,6,miami,hadjar,Isack Hadjar,Red Bull,14,0
+2024,6,miami,alonso,Fernando Alonso,Aston Martin,15,0
+2024,6,miami,bortoleto,Gabriel Bortoleto,Audi,16,0
+2024,6,miami,bearman,Oliver Bearman,Haas,17,0
+2024,6,miami,colapinto,Franco Colapinto,Alpine,18,0
+2024,6,miami,stroll,Lance Stroll,Aston Martin,19,0
+2024,6,miami,bottas,Valtteri Bottas,Cadillac,20,0
+2024,6,miami,hamilton,Lewis Hamilton,Ferrari,21,1
+2024,6,miami,albon,Alex Albon,Williams,22,1
+2024,7,imola,antonelli,Kimi Antonelli,Mercedes,1,0
+2024,7,imola,verstappen,Max Verstappen,Red Bull,2,0
+2024,7,imola,leclerc,Charles Leclerc,Ferrari,3,0
+2024,7,imola,piastri,Oscar Piastri,McLaren,4,0
+2024,7,imola,ocon,Esteban Ocon,Haas,5,0
+2024,7,imola,norris,Lando Norris,McLaren,6,0
+2024,7,imola,sainz,Carlos Sainz,Williams,7,0
+2024,7,imola,hulkenberg,Nico Hulkenberg,Audi,8,0
+2024,7,imola,hadjar,Isack Hadjar,Red Bull,9,0
+2024,7,imola,bortoleto,Gabriel Bortoleto,Audi,10,0
+2024,7,imola,russell,George Russell,Mercedes,11,0
+2024,7,imola,albon,Alex Albon,Williams,12,0
+2024,7,imola,lawson,Liam Lawson,Racing Bulls,13,0
+2024,7,imola,alonso,Fernando Alonso,Aston Martin,14,0
+2024,7,imola,colapinto,Franco Colapinto,Alpine,15,0
+2024,7,imola,hamilton,Lewis Hamilton,Ferrari,16,0
+2024,7,imola,bottas,Valtteri Bottas,Cadillac,17,0
+2024,7,imola,stroll,Lance Stroll,Aston Martin,18,0
+2024,7,imola,lindblad,Arvid Lindblad,Racing Bulls,19,0
+2024,7,imola,gasly,Pierre Gasly,Alpine,20,0
+2024,7,imola,perez,Sergio Perez,Cadillac,21,0
+2024,7,imola,bearman,Oliver Bearman,Haas,22,0
+2024,8,monaco,piastri,Oscar Piastri,McLaren,1,0
+2024,8,monaco,verstappen,Max Verstappen,Red Bull,2,0
+2024,8,monaco,hamilton,Lewis Hamilton,Ferrari,3,0
+2024,8,monaco,norris,Lando Norris,McLaren,4,0
+2024,8,monaco,sainz,Carlos Sainz,Williams,5,0
+2024,8,monaco,russell,George Russell,Mercedes,6,0
+2024,8,monaco,hadjar,Isack Hadjar,Red Bull,7,0
+2024,8,monaco,antonelli,Kimi Antonelli,Mercedes,8,0
+2024,8,monaco,lawson,Liam Lawson,Racing Bulls,9,0
+2024,8,monaco,leclerc,Charles Leclerc,Ferrari,10,0
+2024,8,monaco,ocon,Esteban Ocon,Haas,11,0
+2024,8,monaco,hulkenberg,Nico Hulkenberg,Audi,12,0
+2024,8,monaco,stroll,Lance Stroll,Aston Martin,13,0
+2024,8,monaco,bortoleto,Gabriel Bortoleto,Audi,14,0
+2024,8,monaco,bearman,Oliver Bearman,Haas,15,0
+2024,8,monaco,albon,Alex Albon,Williams,16,0
+2024,8,monaco,colapinto,Franco Colapinto,Alpine,17,0
+2024,8,monaco,perez,Sergio Perez,Cadillac,18,0
+2024,8,monaco,alonso,Fernando Alonso,Aston Martin,19,0
+2024,8,monaco,gasly,Pierre Gasly,Alpine,20,0
+2024,8,monaco,lindblad,Arvid Lindblad,Racing Bulls,21,0
+2024,8,monaco,bottas,Valtteri Bottas,Cadillac,22,0
+2024,9,catalunya,russell,George Russell,Mercedes,1,0
+2024,9,catalunya,perez,Sergio Perez,Cadillac,2,0
+2024,9,catalunya,gasly,Pierre Gasly,Alpine,3,0
+2024,9,catalunya,piastri,Oscar Piastri,McLaren,4,0
+2024,9,catalunya,norris,Lando Norris,McLaren,5,0
+2024,9,catalunya,lindblad,Arvid Lindblad,Racing Bulls,6,0
+2024,9,catalunya,verstappen,Max Verstappen,Red Bull,7,0
+2024,9,catalunya,hamilton,Lewis Hamilton,Ferrari,8,0
+2024,9,catalunya,antonelli,Kimi Antonelli,Mercedes,9,0
+2024,9,catalunya,hadjar,Isack Hadjar,Red Bull,10,0
+2024,9,catalunya,stroll,Lance Stroll,Aston Martin,11,0
+2024,9,catalunya,lawson,Liam Lawson,Racing Bulls,12,0
+2024,9,catalunya,leclerc,Charles Leclerc,Ferrari,13,0
+2024,9,catalunya,hulkenberg,Nico Hulkenberg,Audi,14,0
+2024,9,catalunya,ocon,Esteban Ocon,Haas,15,0
+2024,9,catalunya,bortoleto,Gabriel Bortoleto,Audi,16,0
+2024,9,catalunya,bearman,Oliver Bearman,Haas,17,0
+2024,9,catalunya,alonso,Fernando Alonso,Aston Martin,18,0
+2024,9,catalunya,albon,Alex Albon,Williams,19,0
+2024,9,catalunya,colapinto,Franco Colapinto,Alpine,20,0
+2024,9,catalunya,sainz,Carlos Sainz,Williams,21,1
+2024,9,catalunya,bottas,Valtteri Bottas,Cadillac,22,1
+2024,10,montreal,russell,George Russell,Mercedes,1,0
+2024,10,montreal,norris,Lando Norris,McLaren,2,0
+2024,10,montreal,hamilton,Lewis Hamilton,Ferrari,3,0
+2024,10,montreal,gasly,Pierre Gasly,Alpine,4,0
+2024,10,montreal,piastri,Oscar Piastri,McLaren,5,0
+2024,10,montreal,verstappen,Max Verstappen,Red Bull,6,0
+2024,10,montreal,leclerc,Charles Leclerc,Ferrari,7,0
+2024,10,montreal,perez,Sergio Perez,Cadillac,8,0
+2024,10,montreal,sainz,Carlos Sainz,Williams,9,0
+2024,10,montreal,hulkenberg,Nico Hulkenberg,Audi,10,0
+2024,10,montreal,ocon,Esteban Ocon,Haas,11,0
+2024,10,montreal,antonelli,Kimi Antonelli,Mercedes,12,0
+2024,10,montreal,bearman,Oliver Bearman,Haas,13,0
+2024,10,montreal,albon,Alex Albon,Williams,14,0
+2024,10,montreal,lawson,Liam Lawson,Racing Bulls,15,0
+2024,10,montreal,bortoleto,Gabriel Bortoleto,Audi,16,0
+2024,10,montreal,lindblad,Arvid Lindblad,Racing Bulls,17,0
+2024,10,montreal,stroll,Lance Stroll,Aston Martin,18,0
+2024,10,montreal,bottas,Valtteri Bottas,Cadillac,19,0
+2024,10,montreal,alonso,Fernando Alonso,Aston Martin,20,0
+2024,10,montreal,hadjar,Isack Hadjar,Red Bull,21,1
+2024,10,montreal,colapinto,Franco Colapinto,Alpine,22,1
+2025,1,albert_park,verstappen,Max Verstappen,Red Bull,1,0
+2025,1,albert_park,sainz,Carlos Sainz,Williams,2,0
+2025,1,albert_park,norris,Lando Norris,McLaren,3,0
+2025,1,albert_park,piastri,Oscar Piastri,McLaren,4,0
+2025,1,albert_park,lawson,Liam Lawson,Racing Bulls,5,0
+2025,1,albert_park,hamilton,Lewis Hamilton,Ferrari,6,0
+2025,1,albert_park,russell,George Russell,Mercedes,7,0
+2025,1,albert_park,bearman,Oliver Bearman,Haas,8,0
+2025,1,albert_park,albon,Alex Albon,Williams,9,0
+2025,1,albert_park,hulkenberg,Nico Hulkenberg,Audi,10,0
+2025,1,albert_park,bortoleto,Gabriel Bortoleto,Audi,11,0
+2025,1,albert_park,alonso,Fernando Alonso,Aston Martin,12,0
+2025,1,albert_park,ocon,Esteban Ocon,Haas,13,0
+2025,1,albert_park,stroll,Lance Stroll,Aston Martin,14,0
+2025,1,albert_park,leclerc,Charles Leclerc,Ferrari,15,0
+2025,1,albert_park,antonelli,Kimi Antonelli,Mercedes,16,0
+2025,1,albert_park,gasly,Pierre Gasly,Alpine,17,0
+2025,1,albert_park,hadjar,Isack Hadjar,Red Bull,18,0
+2025,1,albert_park,perez,Sergio Perez,Cadillac,19,0
+2025,1,albert_park,colapinto,Franco Colapinto,Alpine,20,0
+2025,1,albert_park,bottas,Valtteri Bottas,Cadillac,21,0
+2025,1,albert_park,lindblad,Arvid Lindblad,Racing Bulls,22,1
+2025,2,shanghai,colapinto,Franco Colapinto,Alpine,1,0
+2025,2,shanghai,verstappen,Max Verstappen,Red Bull,2,0
+2025,2,shanghai,piastri,Oscar Piastri,McLaren,3,0
+2025,2,shanghai,stroll,Lance Stroll,Aston Martin,4,0
+2025,2,shanghai,albon,Alex Albon,Williams,5,0
+2025,2,shanghai,norris,Lando Norris,McLaren,6,0
+2025,2,shanghai,antonelli,Kimi Antonelli,Mercedes,7,0
+2025,2,shanghai,gasly,Pierre Gasly,Alpine,8,0
+2025,2,shanghai,ocon,Esteban Ocon,Haas,9,0
+2025,2,shanghai,hadjar,Isack Hadjar,Red Bull,10,0
+2025,2,shanghai,leclerc,Charles Leclerc,Ferrari,11,0
+2025,2,shanghai,hamilton,Lewis Hamilton,Ferrari,12,0
+2025,2,shanghai,sainz,Carlos Sainz,Williams,13,0
+2025,2,shanghai,russell,George Russell,Mercedes,14,0
+2025,2,shanghai,perez,Sergio Perez,Cadillac,15,0
+2025,2,shanghai,hulkenberg,Nico Hulkenberg,Audi,16,0
+2025,2,shanghai,lawson,Liam Lawson,Racing Bulls,17,0
+2025,2,shanghai,alonso,Fernando Alonso,Aston Martin,18,0
+2025,2,shanghai,bottas,Valtteri Bottas,Cadillac,19,0
+2025,2,shanghai,bearman,Oliver Bearman,Haas,20,1
+2025,2,shanghai,bortoleto,Gabriel Bortoleto,Audi,21,1
+2025,2,shanghai,lindblad,Arvid Lindblad,Racing Bulls,22,1
+2025,3,suzuka,piastri,Oscar Piastri,McLaren,1,0
+2025,3,suzuka,leclerc,Charles Leclerc,Ferrari,2,0
+2025,3,suzuka,verstappen,Max Verstappen,Red Bull,3,0
+2025,3,suzuka,russell,George Russell,Mercedes,4,0
+2025,3,suzuka,sainz,Carlos Sainz,Williams,5,0
+2025,3,suzuka,norris,Lando Norris,McLaren,6,0
+2025,3,suzuka,ocon,Esteban Ocon,Haas,7,0
+2025,3,suzuka,hamilton,Lewis Hamilton,Ferrari,8,0
+2025,3,suzuka,antonelli,Kimi Antonelli,Mercedes,9,0
+2025,3,suzuka,gasly,Pierre Gasly,Alpine,10,0
+2025,3,suzuka,hadjar,Isack Hadjar,Red Bull,11,0
+2025,3,suzuka,albon,Alex Albon,Williams,12,0
+2025,3,suzuka,colapinto,Franco Colapinto,Alpine,13,0
+2025,3,suzuka,alonso,Fernando Alonso,Aston Martin,14,0
+2025,3,suzuka,hulkenberg,Nico Hulkenberg,Audi,15,0
+2025,3,suzuka,bottas,Valtteri Bottas,Cadillac,16,0
+2025,3,suzuka,bortoleto,Gabriel Bortoleto,Audi,17,0
+2025,3,suzuka,perez,Sergio Perez,Cadillac,18,0
+2025,3,suzuka,stroll,Lance Stroll,Aston Martin,19,0
+2025,3,suzuka,lawson,Liam Lawson,Racing Bulls,20,0
+2025,3,suzuka,lindblad,Arvid Lindblad,Racing Bulls,21,0
+2025,3,suzuka,bearman,Oliver Bearman,Haas,22,1
+2025,4,bahrain,leclerc,Charles Leclerc,Ferrari,1,0
+2025,4,bahrain,ocon,Esteban Ocon,Haas,2,0
+2025,4,bahrain,piastri,Oscar Piastri,McLaren,3,0
+2025,4,bahrain,albon,Alex Albon,Williams,4,0
+2025,4,bahrain,sainz,Carlos Sainz,Williams,5,0
+2025,4,bahrain,norris,Lando Norris,McLaren,6,0
+2025,4,bahrain,bearman,Oliver Bearman,Haas,7,0
+2025,4,bahrain,hamilton,Lewis Hamilton,Ferrari,8,0
+2025,4,bahrain,verstappen,Max Verstappen,Red Bull,9,0
+2025,4,bahrain,perez,Sergio Perez,Cadillac,10,0
+2025,4,bahrain,russell,George Russell,Mercedes,11,0
+2025,4,bahrain,hulkenberg,Nico Hulkenberg,Audi,12,0
+2025,4,bahrain,alonso,Fernando Alonso,Aston Martin,13,0
+2025,4,bahrain,stroll,Lance Stroll,Aston Martin,14,0
+2025,4,bahrain,bortoleto,Gabriel Bortoleto,Audi,15,0
+2025,4,bahrain,colapinto,Franco Colapinto,Alpine,16,0
+2025,4,bahrain,hadjar,Isack Hadjar,Red Bull,17,0
+2025,4,bahrain,gasly,Pierre Gasly,Alpine,18,0
+2025,4,bahrain,bottas,Valtteri Bottas,Cadillac,19,0
+2025,4,bahrain,lindblad,Arvid Lindblad,Racing Bulls,20,0
+2025,4,bahrain,antonelli,Kimi Antonelli,Mercedes,21,1
+2025,4,bahrain,lawson,Liam Lawson,Racing Bulls,22,1
+2025,5,jeddah,verstappen,Max Verstappen,Red Bull,1,0
+2025,5,jeddah,stroll,Lance Stroll,Aston Martin,2,0
+2025,5,jeddah,piastri,Oscar Piastri,McLaren,3,0
+2025,5,jeddah,antonelli,Kimi Antonelli,Mercedes,4,0
+2025,5,jeddah,russell,George Russell,Mercedes,5,0
+2025,5,jeddah,bearman,Oliver Bearman,Haas,6,0
+2025,5,jeddah,norris,Lando Norris,McLaren,7,0
+2025,5,jeddah,hamilton,Lewis Hamilton,Ferrari,8,0
+2025,5,jeddah,perez,Sergio Perez,Cadillac,9,0
+2025,5,jeddah,lawson,Liam Lawson,Racing Bulls,10,0
+2025,5,jeddah,alonso,Fernando Alonso,Aston Martin,11,0
+2025,5,jeddah,leclerc,Charles Leclerc,Ferrari,12,0
+2025,5,jeddah,albon,Alex Albon,Williams,13,0
+2025,5,jeddah,gasly,Pierre Gasly,Alpine,14,0
+2025,5,jeddah,bortoleto,Gabriel Bortoleto,Audi,15,0
+2025,5,jeddah,hadjar,Isack Hadjar,Red Bull,16,0
+2025,5,jeddah,lindblad,Arvid Lindblad,Racing Bulls,17,0
+2025,5,jeddah,colapinto,Franco Colapinto,Alpine,18,0
+2025,5,jeddah,sainz,Carlos Sainz,Williams,19,0
+2025,5,jeddah,ocon,Esteban Ocon,Haas,20,0
+2025,5,jeddah,bottas,Valtteri Bottas,Cadillac,21,0
+2025,5,jeddah,hulkenberg,Nico Hulkenberg,Audi,22,1
+2025,6,miami,bortoleto,Gabriel Bortoleto,Audi,1,0
+2025,6,miami,verstappen,Max Verstappen,Red Bull,2,0
+2025,6,miami,antonelli,Kimi Antonelli,Mercedes,3,0
+2025,6,miami,bearman,Oliver Bearman,Haas,4,0
+2025,6,miami,leclerc,Charles Leclerc,Ferrari,5,0
+2025,6,miami,sainz,Carlos Sainz,Williams,6,0
+2025,6,miami,norris,Lando Norris,McLaren,7,0
+2025,6,miami,piastri,Oscar Piastri,McLaren,8,0
+2025,6,miami,russell,George Russell,Mercedes,9,0
+2025,6,miami,hamilton,Lewis Hamilton,Ferrari,10,0
+2025,6,miami,alonso,Fernando Alonso,Aston Martin,11,0
+2025,6,miami,albon,Alex Albon,Williams,12,0
+2025,6,miami,hadjar,Isack Hadjar,Red Bull,13,0
+2025,6,miami,ocon,Esteban Ocon,Haas,14,0
+2025,6,miami,bottas,Valtteri Bottas,Cadillac,15,0
+2025,6,miami,hulkenberg,Nico Hulkenberg,Audi,16,0
+2025,6,miami,gasly,Pierre Gasly,Alpine,17,0
+2025,6,miami,colapinto,Franco Colapinto,Alpine,18,0
+2025,6,miami,lawson,Liam Lawson,Racing Bulls,19,0
+2025,6,miami,lindblad,Arvid Lindblad,Racing Bulls,20,0
+2025,6,miami,perez,Sergio Perez,Cadillac,21,0
+2025,6,miami,stroll,Lance Stroll,Aston Martin,22,0
+2025,7,imola,hamilton,Lewis Hamilton,Ferrari,1,0
+2025,7,imola,alonso,Fernando Alonso,Aston Martin,2,0
+2025,7,imola,leclerc,Charles Leclerc,Ferrari,3,0
+2025,7,imola,russell,George Russell,Mercedes,4,0
+2025,7,imola,piastri,Oscar Piastri,McLaren,5,0
+2025,7,imola,gasly,Pierre Gasly,Alpine,6,0
+2025,7,imola,norris,Lando Norris,McLaren,7,0
+2025,7,imola,verstappen,Max Verstappen,Red Bull,8,0
+2025,7,imola,antonelli,Kimi Antonelli,Mercedes,9,0
+2025,7,imola,ocon,Esteban Ocon,Haas,10,0
+2025,7,imola,bortoleto,Gabriel Bortoleto,Audi,11,0
+2025,7,imola,hadjar,Isack Hadjar,Red Bull,12,0
+2025,7,imola,perez,Sergio Perez,Cadillac,13,0
+2025,7,imola,sainz,Carlos Sainz,Williams,14,0
+2025,7,imola,lawson,Liam Lawson,Racing Bulls,15,0
+2025,7,imola,bearman,Oliver Bearman,Haas,16,0
+2025,7,imola,bottas,Valtteri Bottas,Cadillac,17,0
+2025,7,imola,albon,Alex Albon,Williams,18,0
+2025,7,imola,colapinto,Franco Colapinto,Alpine,19,0
+2025,7,imola,lindblad,Arvid Lindblad,Racing Bulls,20,0
+2025,7,imola,stroll,Lance Stroll,Aston Martin,21,1
+2025,7,imola,hulkenberg,Nico Hulkenberg,Audi,22,1
+2025,8,monaco,albon,Alex Albon,Williams,1,0
+2025,8,monaco,russell,George Russell,Mercedes,2,0
+2025,8,monaco,antonelli,Kimi Antonelli,Mercedes,3,0
+2025,8,monaco,leclerc,Charles Leclerc,Ferrari,4,0
+2025,8,monaco,lindblad,Arvid Lindblad,Racing Bulls,5,0
+2025,8,monaco,verstappen,Max Verstappen,Red Bull,6,0
+2025,8,monaco,piastri,Oscar Piastri,McLaren,7,0
+2025,8,monaco,bortoleto,Gabriel Bortoleto,Audi,8,0
+2025,8,monaco,hulkenberg,Nico Hulkenberg,Audi,9,0
+2025,8,monaco,norris,Lando Norris,McLaren,10,0
+2025,8,monaco,hamilton,Lewis Hamilton,Ferrari,11,0
+2025,8,monaco,perez,Sergio Perez,Cadillac,12,0
+2025,8,monaco,hadjar,Isack Hadjar,Red Bull,13,0
+2025,8,monaco,lawson,Liam Lawson,Racing Bulls,14,0
+2025,8,monaco,stroll,Lance Stroll,Aston Martin,15,0
+2025,8,monaco,sainz,Carlos Sainz,Williams,16,0
+2025,8,monaco,ocon,Esteban Ocon,Haas,17,0
+2025,8,monaco,gasly,Pierre Gasly,Alpine,18,0
+2025,8,monaco,alonso,Fernando Alonso,Aston Martin,19,0
+2025,8,monaco,bottas,Valtteri Bottas,Cadillac,20,0
+2025,8,monaco,bearman,Oliver Bearman,Haas,21,0
+2025,8,monaco,colapinto,Franco Colapinto,Alpine,22,0
+2025,9,catalunya,albon,Alex Albon,Williams,1,0
+2025,9,catalunya,russell,George Russell,Mercedes,2,0
+2025,9,catalunya,norris,Lando Norris,McLaren,3,0
+2025,9,catalunya,sainz,Carlos Sainz,Williams,4,0
+2025,9,catalunya,bortoleto,Gabriel Bortoleto,Audi,5,0
+2025,9,catalunya,leclerc,Charles Leclerc,Ferrari,6,0
+2025,9,catalunya,hamilton,Lewis Hamilton,Ferrari,7,0
+2025,9,catalunya,verstappen,Max Verstappen,Red Bull,8,0
+2025,9,catalunya,bearman,Oliver Bearman,Haas,9,0
+2025,9,catalunya,piastri,Oscar Piastri,McLaren,10,0
+2025,9,catalunya,lindblad,Arvid Lindblad,Racing Bulls,11,0
+2025,9,catalunya,colapinto,Franco Colapinto,Alpine,12,0
+2025,9,catalunya,hadjar,Isack Hadjar,Red Bull,13,0
+2025,9,catalunya,stroll,Lance Stroll,Aston Martin,14,0
+2025,9,catalunya,alonso,Fernando Alonso,Aston Martin,15,0
+2025,9,catalunya,lawson,Liam Lawson,Racing Bulls,16,0
+2025,9,catalunya,gasly,Pierre Gasly,Alpine,17,0
+2025,9,catalunya,bottas,Valtteri Bottas,Cadillac,18,0
+2025,9,catalunya,ocon,Esteban Ocon,Haas,19,0
+2025,9,catalunya,antonelli,Kimi Antonelli,Mercedes,20,1
+2025,9,catalunya,hulkenberg,Nico Hulkenberg,Audi,21,1
+2025,9,catalunya,perez,Sergio Perez,Cadillac,22,1
+2025,10,montreal,sainz,Carlos Sainz,Williams,1,0
+2025,10,montreal,verstappen,Max Verstappen,Red Bull,2,0
+2025,10,montreal,hadjar,Isack Hadjar,Red Bull,3,0
+2025,10,montreal,piastri,Oscar Piastri,McLaren,4,0
+2025,10,montreal,leclerc,Charles Leclerc,Ferrari,5,0
+2025,10,montreal,antonelli,Kimi Antonelli,Mercedes,6,0
+2025,10,montreal,hulkenberg,Nico Hulkenberg,Audi,7,0
+2025,10,montreal,norris,Lando Norris,McLaren,8,0
+2025,10,montreal,russell,George Russell,Mercedes,9,0
+2025,10,montreal,bortoleto,Gabriel Bortoleto,Audi,10,0
+2025,10,montreal,hamilton,Lewis Hamilton,Ferrari,11,0
+2025,10,montreal,bottas,Valtteri Bottas,Cadillac,12,0
+2025,10,montreal,alonso,Fernando Alonso,Aston Martin,13,0
+2025,10,montreal,gasly,Pierre Gasly,Alpine,14,0
+2025,10,montreal,ocon,Esteban Ocon,Haas,15,0
+2025,10,montreal,colapinto,Franco Colapinto,Alpine,16,0
+2025,10,montreal,albon,Alex Albon,Williams,17,0
+2025,10,montreal,lawson,Liam Lawson,Racing Bulls,18,0
+2025,10,montreal,stroll,Lance Stroll,Aston Martin,19,0
+2025,10,montreal,bearman,Oliver Bearman,Haas,20,0
+2025,10,montreal,perez,Sergio Perez,Cadillac,21,0
+2025,10,montreal,lindblad,Arvid Lindblad,Racing Bulls,22,1
+2026,1,albert_park,hulkenberg,Nico Hulkenberg,Audi,1,0
+2026,1,albert_park,russell,George Russell,Mercedes,2,0
+2026,1,albert_park,piastri,Oscar Piastri,McLaren,3,0
+2026,1,albert_park,antonelli,Kimi Antonelli,Mercedes,4,0
+2026,1,albert_park,verstappen,Max Verstappen,Red Bull,5,0
+2026,1,albert_park,colapinto,Franco Colapinto,Alpine,6,0
+2026,1,albert_park,norris,Lando Norris,McLaren,7,0
+2026,1,albert_park,hamilton,Lewis Hamilton,Ferrari,8,0
+2026,1,albert_park,alonso,Fernando Alonso,Aston Martin,9,0
+2026,1,albert_park,leclerc,Charles Leclerc,Ferrari,10,0
+2026,1,albert_park,lindblad,Arvid Lindblad,Racing Bulls,11,0
+2026,1,albert_park,sainz,Carlos Sainz,Williams,12,0
+2026,1,albert_park,albon,Alex Albon,Williams,13,0
+2026,1,albert_park,hadjar,Isack Hadjar,Red Bull,14,0
+2026,1,albert_park,ocon,Esteban Ocon,Haas,15,0
+2026,1,albert_park,gasly,Pierre Gasly,Alpine,16,0
+2026,1,albert_park,bearman,Oliver Bearman,Haas,17,0
+2026,1,albert_park,stroll,Lance Stroll,Aston Martin,18,0
+2026,1,albert_park,lawson,Liam Lawson,Racing Bulls,19,0
+2026,1,albert_park,bottas,Valtteri Bottas,Cadillac,20,0
+2026,1,albert_park,perez,Sergio Perez,Cadillac,21,0
+2026,1,albert_park,bortoleto,Gabriel Bortoleto,Audi,22,1
+2026,2,shanghai,hadjar,Isack Hadjar,Red Bull,1,0
+2026,2,shanghai,leclerc,Charles Leclerc,Ferrari,2,0
+2026,2,shanghai,gasly,Pierre Gasly,Alpine,3,0
+2026,2,shanghai,piastri,Oscar Piastri,McLaren,4,0
+2026,2,shanghai,antonelli,Kimi Antonelli,Mercedes,5,0
+2026,2,shanghai,hamilton,Lewis Hamilton,Ferrari,6,0
+2026,2,shanghai,russell,George Russell,Mercedes,7,0
+2026,2,shanghai,verstappen,Max Verstappen,Red Bull,8,0
+2026,2,shanghai,lawson,Liam Lawson,Racing Bulls,9,0
+2026,2,shanghai,norris,Lando Norris,McLaren,10,0
+2026,2,shanghai,ocon,Esteban Ocon,Haas,11,0
+2026,2,shanghai,stroll,Lance Stroll,Aston Martin,12,0
+2026,2,shanghai,sainz,Carlos Sainz,Williams,13,0
+2026,2,shanghai,hulkenberg,Nico Hulkenberg,Audi,14,0
+2026,2,shanghai,bearman,Oliver Bearman,Haas,15,0
+2026,2,shanghai,albon,Alex Albon,Williams,16,0
+2026,2,shanghai,colapinto,Franco Colapinto,Alpine,17,0
+2026,2,shanghai,alonso,Fernando Alonso,Aston Martin,18,0
+2026,2,shanghai,perez,Sergio Perez,Cadillac,19,0
+2026,2,shanghai,lindblad,Arvid Lindblad,Racing Bulls,20,0
+2026,2,shanghai,bortoleto,Gabriel Bortoleto,Audi,21,0
+2026,2,shanghai,bottas,Valtteri Bottas,Cadillac,22,0
+2026,3,suzuka,verstappen,Max Verstappen,Red Bull,1,0
+2026,3,suzuka,leclerc,Charles Leclerc,Ferrari,2,0
+2026,3,suzuka,hamilton,Lewis Hamilton,Ferrari,3,0
+2026,3,suzuka,piastri,Oscar Piastri,McLaren,4,0
+2026,3,suzuka,norris,Lando Norris,McLaren,5,0
+2026,3,suzuka,hulkenberg,Nico Hulkenberg,Audi,6,0
+2026,3,suzuka,antonelli,Kimi Antonelli,Mercedes,7,0
+2026,3,suzuka,ocon,Esteban Ocon,Haas,8,0
+2026,3,suzuka,albon,Alex Albon,Williams,9,0
+2026,3,suzuka,bearman,Oliver Bearman,Haas,10,0
+2026,3,suzuka,stroll,Lance Stroll,Aston Martin,11,0
+2026,3,suzuka,hadjar,Isack Hadjar,Red Bull,12,0
+2026,3,suzuka,alonso,Fernando Alonso,Aston Martin,13,0
+2026,3,suzuka,sainz,Carlos Sainz,Williams,14,0
+2026,3,suzuka,bortoleto,Gabriel Bortoleto,Audi,15,0
+2026,3,suzuka,bottas,Valtteri Bottas,Cadillac,16,0
+2026,3,suzuka,gasly,Pierre Gasly,Alpine,17,0
+2026,3,suzuka,perez,Sergio Perez,Cadillac,18,0
+2026,3,suzuka,colapinto,Franco Colapinto,Alpine,19,0
+2026,3,suzuka,russell,George Russell,Mercedes,20,1
+2026,3,suzuka,lawson,Liam Lawson,Racing Bulls,21,1
+2026,3,suzuka,lindblad,Arvid Lindblad,Racing Bulls,22,1
+2026,4,bahrain,norris,Lando Norris,McLaren,1,0
+2026,4,bahrain,antonelli,Kimi Antonelli,Mercedes,2,0
+2026,4,bahrain,piastri,Oscar Piastri,McLaren,3,0
+2026,4,bahrain,hadjar,Isack Hadjar,Red Bull,4,0
+2026,4,bahrain,alonso,Fernando Alonso,Aston Martin,5,0
+2026,4,bahrain,ocon,Esteban Ocon,Haas,6,0
+2026,4,bahrain,verstappen,Max Verstappen,Red Bull,7,0
+2026,4,bahrain,leclerc,Charles Leclerc,Ferrari,8,0
+2026,4,bahrain,lawson,Liam Lawson,Racing Bulls,9,0
+2026,4,bahrain,stroll,Lance Stroll,Aston Martin,10,0
+2026,4,bahrain,russell,George Russell,Mercedes,11,0
+2026,4,bahrain,gasly,Pierre Gasly,Alpine,12,0
+2026,4,bahrain,hamilton,Lewis Hamilton,Ferrari,13,0
+2026,4,bahrain,albon,Alex Albon,Williams,14,0
+2026,4,bahrain,hulkenberg,Nico Hulkenberg,Audi,15,0
+2026,4,bahrain,bearman,Oliver Bearman,Haas,16,0
+2026,4,bahrain,colapinto,Franco Colapinto,Alpine,17,0
+2026,4,bahrain,sainz,Carlos Sainz,Williams,18,0
+2026,4,bahrain,lindblad,Arvid Lindblad,Racing Bulls,19,0
+2026,4,bahrain,bottas,Valtteri Bottas,Cadillac,20,0
+2026,4,bahrain,bortoleto,Gabriel Bortoleto,Audi,21,1
+2026,4,bahrain,perez,Sergio Perez,Cadillac,22,1
+2026,5,jeddah,leclerc,Charles Leclerc,Ferrari,1,0
+2026,5,jeddah,russell,George Russell,Mercedes,2,0
+2026,5,jeddah,hamilton,Lewis Hamilton,Ferrari,3,0
+2026,5,jeddah,verstappen,Max Verstappen,Red Bull,4,0
+2026,5,jeddah,norris,Lando Norris,McLaren,5,0
+2026,5,jeddah,antonelli,Kimi Antonelli,Mercedes,6,0
+2026,5,jeddah,piastri,Oscar Piastri,McLaren,7,0
+2026,5,jeddah,sainz,Carlos Sainz,Williams,8,0
+2026,5,jeddah,hadjar,Isack Hadjar,Red Bull,9,0
+2026,5,jeddah,perez,Sergio Perez,Cadillac,10,0
+2026,5,jeddah,bearman,Oliver Bearman,Haas,11,0
+2026,5,jeddah,stroll,Lance Stroll,Aston Martin,12,0
+2026,5,jeddah,ocon,Esteban Ocon,Haas,13,0
+2026,5,jeddah,albon,Alex Albon,Williams,14,0
+2026,5,jeddah,lindblad,Arvid Lindblad,Racing Bulls,15,0
+2026,5,jeddah,alonso,Fernando Alonso,Aston Martin,16,0
+2026,5,jeddah,hulkenberg,Nico Hulkenberg,Audi,17,0
+2026,5,jeddah,gasly,Pierre Gasly,Alpine,18,0
+2026,5,jeddah,lawson,Liam Lawson,Racing Bulls,19,0
+2026,5,jeddah,colapinto,Franco Colapinto,Alpine,20,0
+2026,5,jeddah,bottas,Valtteri Bottas,Cadillac,21,0
+2026,5,jeddah,bortoleto,Gabriel Bortoleto,Audi,22,1
+2026,6,miami,sainz,Carlos Sainz,Williams,1,0
+2026,6,miami,hamilton,Lewis Hamilton,Ferrari,2,0
+2026,6,miami,verstappen,Max Verstappen,Red Bull,3,0
+2026,6,miami,piastri,Oscar Piastri,McLaren,4,0
+2026,6,miami,norris,Lando Norris,McLaren,5,0
+2026,6,miami,ocon,Esteban Ocon,Haas,6,0
+2026,6,miami,russell,George Russell,Mercedes,7,0
+2026,6,miami,leclerc,Charles Leclerc,Ferrari,8,0
+2026,6,miami,lindblad,Arvid Lindblad,Racing Bulls,9,0
+2026,6,miami,bortoleto,Gabriel Bortoleto,Audi,10,0
+2026,6,miami,albon,Alex Albon,Williams,11,0
+2026,6,miami,stroll,Lance Stroll,Aston Martin,12,0
+2026,6,miami,bottas,Valtteri Bottas,Cadillac,13,0
+2026,6,miami,hadjar,Isack Hadjar,Red Bull,14,0
+2026,6,miami,antonelli,Kimi Antonelli,Mercedes,15,0
+2026,6,miami,gasly,Pierre Gasly,Alpine,16,0
+2026,6,miami,alonso,Fernando Alonso,Aston Martin,17,0
+2026,6,miami,lawson,Liam Lawson,Racing Bulls,18,0
+2026,6,miami,hulkenberg,Nico Hulkenberg,Audi,19,0
+2026,6,miami,bearman,Oliver Bearman,Haas,20,0
+2026,6,miami,perez,Sergio Perez,Cadillac,21,0
+2026,6,miami,colapinto,Franco Colapinto,Alpine,22,0
+2026,7,imola,piastri,Oscar Piastri,McLaren,1,0
+2026,7,imola,norris,Lando Norris,McLaren,2,0
+2026,7,imola,verstappen,Max Verstappen,Red Bull,3,0
+2026,7,imola,albon,Alex Albon,Williams,4,0
+2026,7,imola,russell,George Russell,Mercedes,5,0
+2026,7,imola,antonelli,Kimi Antonelli,Mercedes,6,0
+2026,7,imola,colapinto,Franco Colapinto,Alpine,7,0
+2026,7,imola,leclerc,Charles Leclerc,Ferrari,8,0
+2026,7,imola,lindblad,Arvid Lindblad,Racing Bulls,9,0
+2026,7,imola,bearman,Oliver Bearman,Haas,10,0
+2026,7,imola,bortoleto,Gabriel Bortoleto,Audi,11,0
+2026,7,imola,hamilton,Lewis Hamilton,Ferrari,12,0
+2026,7,imola,alonso,Fernando Alonso,Aston Martin,13,0
+2026,7,imola,hulkenberg,Nico Hulkenberg,Audi,14,0
+2026,7,imola,hadjar,Isack Hadjar,Red Bull,15,0
+2026,7,imola,stroll,Lance Stroll,Aston Martin,16,0
+2026,7,imola,perez,Sergio Perez,Cadillac,17,0
+2026,7,imola,sainz,Carlos Sainz,Williams,18,0
+2026,7,imola,lawson,Liam Lawson,Racing Bulls,19,0
+2026,7,imola,gasly,Pierre Gasly,Alpine,20,0
+2026,7,imola,ocon,Esteban Ocon,Haas,21,1
+2026,7,imola,bottas,Valtteri Bottas,Cadillac,22,1
+2026,8,monaco,verstappen,Max Verstappen,Red Bull,1,0
+2026,8,monaco,sainz,Carlos Sainz,Williams,2,0
+2026,8,monaco,hulkenberg,Nico Hulkenberg,Audi,3,0
+2026,8,monaco,leclerc,Charles Leclerc,Ferrari,4,0
+2026,8,monaco,piastri,Oscar Piastri,McLaren,5,0
+2026,8,monaco,antonelli,Kimi Antonelli,Mercedes,6,0
+2026,8,monaco,perez,Sergio Perez,Cadillac,7,0
+2026,8,monaco,albon,Alex Albon,Williams,8,0
+2026,8,monaco,norris,Lando Norris,McLaren,9,0
+2026,8,monaco,hadjar,Isack Hadjar,Red Bull,10,0
+2026,8,monaco,russell,George Russell,Mercedes,11,0
+2026,8,monaco,alonso,Fernando Alonso,Aston Martin,12,0
+2026,8,monaco,hamilton,Lewis Hamilton,Ferrari,13,0
+2026,8,monaco,colapinto,Franco Colapinto,Alpine,14,0
+2026,8,monaco,stroll,Lance Stroll,Aston Martin,15,0
+2026,8,monaco,bortoleto,Gabriel Bortoleto,Audi,16,0
+2026,8,monaco,bearman,Oliver Bearman,Haas,17,0
+2026,8,monaco,gasly,Pierre Gasly,Alpine,18,0
+2026,8,monaco,lawson,Liam Lawson,Racing Bulls,19,0
+2026,8,monaco,bottas,Valtteri Bottas,Cadillac,20,0
+2026,8,monaco,ocon,Esteban Ocon,Haas,21,0
+2026,8,monaco,lindblad,Arvid Lindblad,Racing Bulls,22,0
+2026,9,catalunya,piastri,Oscar Piastri,McLaren,1,0
+2026,9,catalunya,bearman,Oliver Bearman,Haas,2,0
+2026,9,catalunya,russell,George Russell,Mercedes,3,0
+2026,9,catalunya,hulkenberg,Nico Hulkenberg,Audi,4,0
+2026,9,catalunya,antonelli,Kimi Antonelli,Mercedes,5,0
+2026,9,catalunya,verstappen,Max Verstappen,Red Bull,6,0
+2026,9,catalunya,hamilton,Lewis Hamilton,Ferrari,7,0
+2026,9,catalunya,norris,Lando Norris,McLaren,8,0
+2026,9,catalunya,albon,Alex Albon,Williams,9,0
+2026,9,catalunya,leclerc,Charles Leclerc,Ferrari,10,0
+2026,9,catalunya,perez,Sergio Perez,Cadillac,11,0
+2026,9,catalunya,sainz,Carlos Sainz,Williams,12,0
+2026,9,catalunya,hadjar,Isack Hadjar,Red Bull,13,0
+2026,9,catalunya,bortoleto,Gabriel Bortoleto,Audi,14,0
+2026,9,catalunya,lindblad,Arvid Lindblad,Racing Bulls,15,0
+2026,9,catalunya,alonso,Fernando Alonso,Aston Martin,16,0
+2026,9,catalunya,gasly,Pierre Gasly,Alpine,17,0
+2026,9,catalunya,stroll,Lance Stroll,Aston Martin,18,0
+2026,9,catalunya,colapinto,Franco Colapinto,Alpine,19,0
+2026,9,catalunya,ocon,Esteban Ocon,Haas,20,0
+2026,9,catalunya,lawson,Liam Lawson,Racing Bulls,21,1
+2026,9,catalunya,bottas,Valtteri Bottas,Cadillac,22,1
+2026,10,montreal,sainz,Carlos Sainz,Williams,1,0
+2026,10,montreal,leclerc,Charles Leclerc,Ferrari,2,0
+2026,10,montreal,hamilton,Lewis Hamilton,Ferrari,3,0
+2026,10,montreal,piastri,Oscar Piastri,McLaren,4,0
+2026,10,montreal,verstappen,Max Verstappen,Red Bull,5,0
+2026,10,montreal,albon,Alex Albon,Williams,6,0
+2026,10,montreal,norris,Lando Norris,McLaren,7,0
+2026,10,montreal,alonso,Fernando Alonso,Aston Martin,8,0
+2026,10,montreal,russell,George Russell,Mercedes,9,0
+2026,10,montreal,hulkenberg,Nico Hulkenberg,Audi,10,0
+2026,10,montreal,antonelli,Kimi Antonelli,Mercedes,11,0
+2026,10,montreal,bortoleto,Gabriel Bortoleto,Audi,12,0
+2026,10,montreal,hadjar,Isack Hadjar,Red Bull,13,0
+2026,10,montreal,bottas,Valtteri Bottas,Cadillac,14,0
+2026,10,montreal,gasly,Pierre Gasly,Alpine,15,0
+2026,10,montreal,colapinto,Franco Colapinto,Alpine,16,0
+2026,10,montreal,lawson,Liam Lawson,Racing Bulls,17,0
+2026,10,montreal,bearman,Oliver Bearman,Haas,18,0
+2026,10,montreal,stroll,Lance Stroll,Aston Martin,19,0
+2026,10,montreal,lindblad,Arvid Lindblad,Racing Bulls,20,0
+2026,10,montreal,ocon,Esteban Ocon,Haas,21,1
+2026,10,montreal,perez,Sergio Perez,Cadillac,22,1

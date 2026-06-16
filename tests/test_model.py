@@ -1,0 +1,174 @@
+"""
+Tests and backtest harness.
+
+Run as tests:        python -m pytest tests/test_model.py
+Run as backtest:     python -m tests.test_model
+
+The backtest performs walk-forward validation on the bundled sample data: for
+each race from a warm-up point onward, ratings and features are built using only
+prior races, the race is predicted, and the prediction is scored against the
+actual result. Metrics:
+
+    * Top-1 hit rate   : fraction of races where the highest-win-probability
+                         driver actually won.
+    * Brier (win)      : mean squared error of win probabilities vs the 0/1
+                         outcome, summed over drivers (multiclass Brier).
+    * Log-loss (win)   : negative log-likelihood assigned to the actual winner.
+
+Each metric is compared against an Elo-only baseline (no form/track/Monte-Carlo
+spread) and a uniform baseline, to show the contribution of the full model.
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pandas as pd
+
+from src import config, features, ratings, simulator
+
+
+# --------------------------------------------------------------------------- #
+# Unit tests
+# --------------------------------------------------------------------------- #
+
+def _toy():
+    drivers = ["A", "B", "C", "D", "E"]
+    theta = np.array([2.0, 1.0, 0.0, -1.0, -2.0])
+    p_dnf = np.array([0.05, 0.05, 0.10, 0.10, 0.15])
+    return drivers, theta, p_dnf
+
+
+def test_win_probabilities_normalise():
+    drivers, theta, p_dnf = _toy()
+    res = simulator.simulate_race(drivers, theta, p_dnf, n_sims=20000, seed=0)
+    assert abs(res.p_win.sum() - 1.0) < 1e-9
+
+
+def test_strength_monotonicity():
+    drivers, theta, p_dnf = _toy()
+    res = simulator.simulate_race(drivers, theta, p_dnf, n_sims=40000, seed=0)
+    assert all(np.diff(res.p_win) < 0)  # win prob strictly decreasing in theta order
+
+
+def test_temperature_flattens_field():
+    drivers, theta, p_dnf = _toy()
+    lo = simulator.simulate_race(drivers, theta, p_dnf, tau=1.0, n_sims=40000, seed=0)
+    hi = simulator.simulate_race(drivers, theta, p_dnf, tau=3.0, n_sims=40000, seed=0)
+    assert hi.p_win[0] < lo.p_win[0]
+
+
+def test_elo_pl_consistency():
+    # 100-Elo gap should reproduce the Elo logistic expectation pairwise.
+    t = np.array([ratings.ELO_TO_LOGIT * 1600, ratings.ELO_TO_LOGIT * 1500])
+    res = simulator.simulate_race(["X", "Y"], t, np.array([0.0, 0.0]),
+                                  n_sims=200000, seed=0)
+    expected = 1 / (1 + 10 ** (-(1600 - 1500) / 400))
+    assert abs(res.p_win[0] - expected) < 0.01
+
+
+def test_position_matrix_is_doubly_stochastic():
+    drivers, theta, p_dnf = _toy()
+    res = simulator.simulate_race(drivers, theta, p_dnf, n_sims=40000, seed=0)
+    assert np.allclose(res.position_matrix.sum(axis=1), 1.0, atol=1e-9)
+    assert np.allclose(res.position_matrix.sum(axis=0), 1.0, atol=1e-9)
+
+
+def test_dnf_rate_shrinkage_bounds():
+    df = pd.DataFrame({
+        "season": [2025] * 4, "round": [1, 2, 3, 4],
+        "driver": ["A"] * 4, "position": [1, 2, 3, 4],
+        "mechanical_dnf": [1, 1, 1, 1],
+    })
+    r = features.dnf_rate(df, ["A"], window=16, prior_rate=0.08, prior_strength=10)
+    # 4/4 mechanical DNFs but shrunk toward prior => well below 1.0
+    assert 0.08 < r["A"] < 0.45
+
+
+# --------------------------------------------------------------------------- #
+# Backtest
+# --------------------------------------------------------------------------- #
+
+def _predict_one(history: pd.DataFrame, field: list[str], circuit: str,
+                 cfg: config.ModelConfig, elo_only: bool, seed: int):
+    elo = ratings.compute_elo(history, k_factor=cfg.elo_k, base=cfg.elo_base,
+                              regression_to_mean=cfg.elo_season_regression)
+    if elo_only:
+        theta = ratings.assemble_theta(field, elo)
+        tau = 1.0
+        p_dnf = np.full(len(field), cfg.dnf_prior_rate)
+    else:
+        form_z = features.recent_form(history, field, cfg.form_half_life, cfg.form_window)
+        track_z = features.track_affinity(history, field, circuit, cfg.track_min_samples)
+        dnf = features.dnf_rate(history, field, cfg.dnf_window,
+                                cfg.dnf_prior_rate, cfg.dnf_prior_strength)
+        team_of = {}
+        if "constructor" in history.columns:
+            h = history.sort_values(["season", "round"])
+            for d in field:
+                sub = h[h["driver"] == d]
+                if len(sub):
+                    team_of[d] = str(sub.iloc[-1]["constructor"])
+        dev_z = features.constructor_development(history, field, team_of)
+        theta = ratings.assemble_theta(field, elo, form_z, track_z, dev_z=dev_z,
+                                        w_form=cfg.w_form, w_track=cfg.w_track,
+                                        w_dev=cfg.w_dev)
+        tau = cfg.tau
+        p_dnf = np.array([dnf[d] for d in field])
+    sim = simulator.simulate_race(field, theta, p_dnf, tau=tau,
+                                  n_sims=cfg.n_sims, seed=seed)
+    return dict(zip(field, sim.p_win))
+
+
+def backtest(path: str | None = None, warmup_races: int = 20):
+    cfg = config.DEFAULT
+    df = pd.read_csv(path or config.SAMPLE_DATA).sort_values(["season", "round"])
+    race_keys = df[["season", "round"]].drop_duplicates().values.tolist()
+
+    metrics = {m: {"top1": 0, "brier": [], "logloss": []}
+               for m in ("full", "elo_only", "uniform")}
+    n_scored = 0
+
+    for idx, (season, rnd) in enumerate(race_keys):
+        if idx < warmup_races:
+            continue
+        history = df[(df["season"] < season) |
+                     ((df["season"] == season) & (df["round"] < rnd))]
+        race = df[(df["season"] == season) & (df["round"] == rnd)]
+        field = race["driver"].tolist()
+        circuit = race["circuit_id"].iloc[0]
+        winner = race.loc[race["position"].idxmin(), "driver"]
+        n_scored += 1
+
+        preds = {
+            "full": _predict_one(history, field, circuit, cfg, False, seed=idx),
+            "elo_only": _predict_one(history, field, circuit, cfg, True, seed=idx),
+            "uniform": {d: 1 / len(field) for d in field},
+        }
+        for m, p in preds.items():
+            # Argmax with random tie-breaking (so the uniform baseline, where all
+            # probabilities are equal, does not always pick the same first key).
+            mx = max(p.values())
+            tied = [d for d in field if p[d] >= mx - 1e-12]
+            pred_winner = tied[np.random.default_rng(idx).integers(len(tied))]
+            metrics[m]["top1"] += int(pred_winner == winner)
+            # multiclass Brier and log-loss over the win outcome
+            brier = sum((p[d] - (1.0 if d == winner else 0.0)) ** 2 for d in field)
+            metrics[m]["brier"].append(brier)
+            pw = max(p[winner], 1e-6)
+            metrics[m]["logloss"].append(-math.log(pw))
+
+    print(f"Backtest over {n_scored} races (warm-up {warmup_races}); "
+          f"sample data, {len(field)}-car field.\n")
+    print(f"{'model':10}{'top-1 acc':>12}{'brier':>10}{'log-loss':>10}")
+    for m in ("full", "elo_only", "uniform"):
+        top1 = metrics[m]["top1"] / n_scored
+        brier = float(np.mean(metrics[m]["brier"]))
+        ll = float(np.mean(metrics[m]["logloss"]))
+        print(f"{m:10}{top1:11.3f}{brier:10.3f}{ll:10.3f}")
+    return metrics
+
+
+if __name__ == "__main__":
+    backtest()
