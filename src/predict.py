@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from . import config, data_loader, features, ratings, regulations, simulator, tracks
+from . import config, data_loader, features, ratings, regulations, simulator, tracks, weather
 from .ai_layer import AIResult, augment
 
 
@@ -30,6 +30,8 @@ class PredictionReport:
     components: dict = field(default_factory=dict)
     quali_source: str = "unavailable"
     track: tracks.TrackEffect | None = None
+    weather: weather.WeatherForecast | None = None
+    wet_prob: float = 0.0
 
 
 def build_prediction(
@@ -39,6 +41,7 @@ def build_prediction(
     results: pd.DataFrame | None = None,
     target: data_loader.RaceTarget | None = None,
     offline: bool | None = None,
+    forecast: weather.WeatherForecast | None = None,
     seed: int | None = 42,
 ) -> PredictionReport:
     """
@@ -76,6 +79,14 @@ def build_prediction(
     # Track overtaking difficulty -> simulation-temperature multiplier.
     track = tracks.overtaking_factor(results, target.circuit_id, cfg)
 
+    # Weather: a wet forecast widens the field and rewards wet-weather skill, both
+    # faded in by the wet probability. forecast is None -> dry/neutral.
+    wx = forecast if (forecast is not None and forecast.available) else None
+    wet_prob = wx.wet_prob if wx else 0.0
+    wet_skill = weather.wet_skill(results, drivers, cfg)
+    wet_z = {d: wet_prob * wet_skill.get(d, 0.0) for d in drivers}
+    weather_note = wx.summary if wx else "no weather information"
+
     # Optional AI augmentation (open-source model + retrieved news)
     ai = AIResult(enabled=False, status="AI layer not requested.")
     if use_ai:
@@ -88,17 +99,19 @@ def build_prediction(
         ai = augment(
             drivers, target.driver_names or {}, team_of, recent, dev_z,
             target.name, target.season, target.round, target.circuit_id,
-            regime_note, cfg,
+            regime_note, weather_note, cfg,
         )
 
     theta = ratings.assemble_theta(
         drivers, elo, form_z=form_z, track_z=track_z, dev_z=dev_z, quali_z=quali_z,
-        ai_adj=ai.adjustments if ai.enabled else None,
+        wet_z=wet_z, ai_adj=ai.adjustments if ai.enabled else None,
         w_form=cfg.w_form, w_track=cfg.w_track, w_dev=cfg.w_dev, w_quali=cfg.w_quali,
+        w_wet=cfg.w_wet,
     )
     p_dnf = np.array([dnf.get(d, cfg.dnf_prior_rate) for d in drivers])
 
-    tau = cfg.tau * regime.tau_multiplier * track.tau_multiplier
+    tau = (cfg.tau * regime.tau_multiplier * track.tau_multiplier
+           * weather.wet_tau_multiplier(wet_prob, cfg))
 
     sim = simulator.simulate_race(
         drivers, theta, p_dnf, tau=tau, n_sims=cfg.n_sims, seed=seed)
@@ -117,6 +130,7 @@ def build_prediction(
         "track_z": {d: round(track_z.get(d, 0.0), 3) for d in drivers},
         "dev_z": {d: round(dev_z.get(d, 0.0), 3) for d in drivers},
         "quali_z": {d: round(quali_z.get(d, 0.0), 3) for d in drivers},
+        "wet_z": {d: round(wet_skill.get(d, 0.0), 3) for d in drivers},
         "theta": {d: round(float(theta[i]), 3) for i, d in enumerate(drivers)},
         "p_dnf": {d: round(float(p_dnf[i]), 3) for i, d in enumerate(drivers)},
         "recent": recent,
@@ -125,5 +139,5 @@ def build_prediction(
     return PredictionReport(
         target=target, table=table, sim=sim, regime=regime,
         tau_used=tau, ai=ai, offline=offline, components=components,
-        quali_source=quali_source, track=track,
+        quali_source=quali_source, track=track, weather=wx, wet_prob=wet_prob,
     )

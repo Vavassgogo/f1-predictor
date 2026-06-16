@@ -1,5 +1,5 @@
 """
-Optional AI augmentation layer — open-source model, latest information.
+Optional AI augmentation layer: an open-source model with retrieved current news.
 
 The quantitative model (Elo + form + development + reliability) cannot see
 information that has not yet appeared in results: a power-unit penalty announced
@@ -79,6 +79,7 @@ SYSTEM = (
 PROMPT_TEMPLATE = """\
 Target Grand Prix: {race_name} (season {season}, round {rnd}), circuit "{circuit}".
 Active regulation note: {regime_note}
+Weather: {weather_note}
 
 RECENT F1 HEADLINES (most recent first):
 {news}
@@ -182,6 +183,7 @@ def augment(
     rnd: int,
     circuit_id: str,
     regime_note: str,
+    weather_note: str = "no weather information",
     cfg: config.ModelConfig = config.DEFAULT,
 ) -> AIResult:
     """Query the open-source AI layer. Degrades to disabled on any failure."""
@@ -204,7 +206,7 @@ def augment(
     cap = cfg.ai_max_adjustment
     prompt = PROMPT_TEMPLATE.format(
         race_name=race_name, season=season, rnd=rnd, circuit=circuit_id,
-        regime_note=regime_note,
+        regime_note=regime_note, weather_note=weather_note,
         news="\n".join(f"- {h}" for h in news) if news else "- (no feed reachable)",
         field=_format_field(drivers, names, teams, recent),
         dev=_format_dev(dev_z, teams),

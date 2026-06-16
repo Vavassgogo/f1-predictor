@@ -140,6 +140,7 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
     pos_col = _detect(cols, ["position", "positionText"])
     status_col = _detect(cols, ["status"])
     grid_col = _detect(cols, ["grid"])
+    wet_col = _detect(cols, ["wet", "rainfall", "is_wet"])
     given_col = _detect(cols, ["givenName"])
     family_col = _detect(cols, ["familyName"])
     code_col = _detect(cols, ["driverCode", "code"])
@@ -171,6 +172,11 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
                        .fillna(0).astype(int))
     else:
         out["grid"] = 0
+    if wet_col is not None:
+        out["wet"] = (pd.to_numeric(df[wet_col], errors="coerce")
+                      .fillna(0).astype(int).clip(0, 1))
+    else:
+        out["wet"] = 0
     if status_col:
         out["mechanical_dnf"] = df[status_col].apply(_is_mechanical).astype(int)
     else:
@@ -179,7 +185,7 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
     out["round"] = rnd
     out["circuit_id"] = circuit_id
     return out[["season", "round", "circuit_id", "driver", "driver_name",
-                "constructor", "position", "mechanical_dnf", "grid"]]
+                "constructor", "position", "mechanical_dnf", "grid", "wet"]]
 
 
 def _results_with_retry(ergast, season: int, rnd: int, retries: int = 4):

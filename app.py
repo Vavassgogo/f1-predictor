@@ -14,7 +14,7 @@ import os
 import pandas as pd
 import streamlit as st
 
-from src import config, data_loader
+from src import config, data_loader, weather
 from src.predict import build_prediction
 
 st.set_page_config(page_title="F1 Race Predictor", page_icon="🏁", layout="wide")
@@ -51,6 +51,12 @@ def _live_schedule(season: int):
 def _quali_grid(season: int, rnd: int):
     """Cached best-effort starting grid for an upcoming race; {} if unavailable."""
     return data_loader.fetch_qualifying_grid(season, rnd)
+
+
+@st.cache_data(show_spinner=False, ttl=30 * 60)
+def _forecast(circuit_id: str, date_str: str):
+    """Cached best-effort race-day weather (Open-Meteo); unavailable on any error."""
+    return weather.race_weather_forecast(circuit_id, date_str)
 
 
 def _pct(x: float) -> str:
@@ -116,6 +122,10 @@ with st.sidebar:
         use_ai = st.toggle("Open-source AI news layer", value=True,
                            help="Uses local Gemma 4 via Ollama (auto-installed by "
                                 "the launcher) plus retrieved F1 headlines.")
+        use_weather = st.toggle("Weather (Open-Meteo forecast)", value=True,
+                                help="Pulls the race-day forecast (no API key) and "
+                                     "lets rain widen the field and reward "
+                                     "wet-weather drivers.")
         cfg.tau = st.slider("Race randomness τ (base)", 0.6, 2.5, config.DEFAULT.tau, 0.05)
         cfg.w_form = st.slider("Recent-form weight", 0.0, 1.0, config.DEFAULT.w_form, 0.05)
         cfg.w_track = st.slider("Circuit-affinity weight", 0.0, 1.0, config.DEFAULT.w_track, 0.05)
@@ -190,9 +200,16 @@ if not target.drivers:
              "build a prediction from. Pick a later race in the season.")
     st.stop()
 
+# Race-day weather (best-effort, cached). Skipped offline or when toggled off; the
+# model treats an unavailable forecast as dry/neutral.
+forecast = None
+if use_weather and not offline and target.circuit_id and target.date:
+    forecast = _forecast(str(target.circuit_id), str(target.date))
+
 with st.spinner("Running prediction…"):
     report = build_prediction(int(season), cfg=cfg, use_ai=use_ai,
-                              results=history, target=target, offline=offline)
+                              results=history, target=target, offline=offline,
+                              forecast=forecast)
 
 # AI status badge (sidebar)
 with st.sidebar:
@@ -241,6 +258,26 @@ if tk is not None:
         f"tracks pull the race randomness down (effective τ = {report.tau_used:.2f}), "
         f"so the qualifying order sticks more. The qualifying term here uses "
         f"{grid_note}.")
+
+# Weather: forecast (or recorded conditions for a past race) and its effect.
+wx = report.weather
+if wx is not None and wx.available:
+    wcol1, wcol2, wcol3 = st.columns(3)
+    band = ("Wet" if report.wet_prob >= 0.6 else
+            "Mixed" if report.wet_prob >= 0.3 else "Dry")
+    wcol1.metric("Weather", band)
+    wcol2.metric("Rain chance", f"{report.wet_prob * 100:.0f}%")
+    wcol3.metric("Weather τ", f"×{weather.wet_tau_multiplier(report.wet_prob, cfg):.2f}")
+    verb = "Recorded conditions" if wx.source == "historical" else "Forecast"
+    st.caption(
+        f"{verb} for this race: {wx.summary} (Open-Meteo). Rain widens the field, so "
+        f"a wet race raises the randomness and lifts drivers with a strong wet-weather "
+        f"record; both effects scale with the rain chance, so a dry forecast leaves "
+        f"the prediction unchanged.")
+elif use_weather and not offline and wx is None:
+    st.caption("Weather: no forecast available for this race (it may be beyond the "
+               "16-day horizon, or the circuit has no coordinates on file). The "
+               "model is treating it as dry.")
 
 # Prediction table
 df = pd.DataFrame(report.table)
@@ -297,15 +334,18 @@ with st.expander("Model component breakdown (per driver)"):
         "track_z": [comp["track_z"][d] for d in report.target.drivers],
         "dev_z": [comp["dev_z"][d] for d in report.target.drivers],
         "quali_z": [comp["quali_z"][d] for d in report.target.drivers],
+        "wet_z": [comp["wet_z"][d] for d in report.target.drivers],
         "θ (strength)": [comp["theta"][d] for d in report.target.drivers],
         "p_dnf": [comp["p_dnf"][d] for d in report.target.drivers],
     }).sort_values("θ (strength)", ascending=False)
     st.dataframe(cdf, hide_index=True, width="stretch")
     st.caption("θ = Elo (logit) + w_form·form_z + w_track·track_z + w_dev·dev_z "
-               "+ w_quali·quali_z (+ AI). quali_z is the qualifying/grid signal. "
-               "The simulator samples finishing orders from a Plackett-Luce model "
-               "over θ via the Gumbel-max method, with the temperature set by the "
-               "regulations and the track's overtaking difficulty.")
+               "+ w_quali·quali_z + w_wet·wet_z (+ AI). quali_z is the qualifying/grid "
+               "signal; wet_z is wet-weather skill, shown raw here but applied in "
+               "proportion to the rain chance (so it is inert in the dry). The "
+               "simulator samples finishing orders from a Plackett-Luce model over θ "
+               "via the Gumbel-max method, with the temperature set by the "
+               "regulations, the track's overtaking difficulty, and the weather.")
 
 if report.ai.enabled and report.ai.rationale:
     with st.expander("AI adjustment rationale (open-source model)"):
@@ -346,6 +386,10 @@ with st.expander("How this works (methodology summary)"):
         "like Monaco the order barely changes, so the model turns the race "
         "randomness down and the grid largely decides the result; somewhere like "
         "Bahrain it turns it up.\n\n"
+        "Weather works the same way. The app pulls the race-day forecast from "
+        "Open-Meteo (free, no key); rain is an equalizer, so a wet forecast raises "
+        "the randomness and gives a bump to drivers with a strong wet-weather "
+        "record, both scaled by the rain chance so a dry day changes nothing.\n\n"
         "Reset years (2014, 2017, 2022, 2026) get special treatment, since the "
         "order tends to reshuffle: the model leans less on old form and adds more "
         "randomness. To turn all of that into probabilities, the simulator runs "

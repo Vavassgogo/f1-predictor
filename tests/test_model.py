@@ -26,7 +26,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from src import config, features, ratings, simulator, tracks
+from src import config, features, ratings, simulator, tracks, weather
 
 
 # --------------------------------------------------------------------------- #
@@ -122,6 +122,41 @@ def test_overtaking_factor_orders_tracks():
     # Unknown circuit with no history falls back to the neutral prior.
     unknown = tracks.overtaking_factor(df, "no_such_circuit", cfg)
     assert unknown.source == "curated prior"
+
+
+def test_wet_skill_orders_drivers():
+    cfg = config.DEFAULT
+    rows = []
+    # rounds 1-4 wet, 5-8 dry. A is better in the wet, B worse, C neutral.
+    wet_pos = {"A": [1, 2, 1, 2], "B": [6, 5, 6, 5], "C": [3, 4, 3, 4]}
+    dry_pos = {"A": [5, 6, 5, 6], "B": [2, 1, 2, 1], "C": [3, 4, 3, 4]}
+    for i in range(4):
+        for d in ("A", "B", "C"):
+            rows.append((2025, i + 1, d, wet_pos[d][i], 1))
+            rows.append((2025, i + 5, d, dry_pos[d][i], 0))
+    df = pd.DataFrame(rows, columns=["season", "round", "driver", "position", "wet"])
+    z = weather.wet_skill(df, ["A", "B", "C"], cfg)
+    assert z["A"] > z["C"] > z["B"]
+    assert z["A"] > 0 > z["B"]
+    # No wet column -> neutral.
+    z2 = weather.wet_skill(df.drop(columns=["wet"]), ["A", "B", "C"], cfg)
+    assert set(z2.values()) == {0.0}
+
+
+def test_wet_tau_multiplier_monotonic():
+    cfg = config.DEFAULT
+    dry = weather.wet_tau_multiplier(0.0, cfg)
+    wet = weather.wet_tau_multiplier(1.0, cfg)
+    assert dry == 1.0
+    assert wet == 1.0 + cfg.weather_tau_max_boost
+    assert dry < weather.wet_tau_multiplier(0.5, cfg) < wet
+
+
+def test_forecast_unavailable_without_network():
+    # Unknown circuit and missing date resolve before any network call.
+    assert weather.race_weather_forecast("no_such_circuit", "2026-05-24").available is False
+    assert weather.race_weather_forecast("monaco", None).available is False
+    assert weather.race_weather_forecast("monaco", "not-a-date").available is False
 
 
 # --------------------------------------------------------------------------- #

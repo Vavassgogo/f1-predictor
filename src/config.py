@@ -51,6 +51,13 @@ class ModelConfig:
     overtaking_tau_hi: float = 1.30       # max tau multiplier (easiest tracks)
     overtaking_prior_races: float = 4.0   # shrinkage toward the curated prior
 
+    # Weather (Open-Meteo forecast, no API key). Rain widens the field and rewards
+    # wet-weather specialists, both scaled by the forecast wet probability.
+    w_wet: float = 0.40                   # wet-skill weight at full wet probability
+    weather_tau_max_boost: float = 0.35   # max tau increase at a fully wet forecast
+    wet_min_samples: int = 3              # wet races needed before trusting wet-skill
+    wet_prior_races: float = 4.0          # shrinkage on the wet-skill estimate
+
     # Simulator
     tau: float = 1.30                     # base temperature
     n_sims: int = 20_000
