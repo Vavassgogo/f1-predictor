@@ -128,9 +128,15 @@ def fetch_qualifying_grid(season: int, rnd: int) -> dict:
 
 
 def _detect(colnames, candidates):
+    # Exact match first, then a case-insensitive fallback, so a schema that uses
+    # e.g. "GridPosition" instead of "grid" is still picked up.
+    lower = {str(c).lower(): c for c in colnames}
     for c in candidates:
         if c in colnames:
             return c
+        hit = lower.get(str(c).lower())
+        if hit is not None:
+            return hit
     return None
 
 
@@ -139,7 +145,8 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
     driver_col = _detect(cols, ["driverId", "driverCode", "code", "familyName"])
     pos_col = _detect(cols, ["position", "positionText"])
     status_col = _detect(cols, ["status"])
-    grid_col = _detect(cols, ["grid"])
+    grid_col = _detect(cols, ["grid", "GridPosition", "gridPosition",
+                              "grid_position", "starting_grid", "StartingGrid"])
     wet_col = _detect(cols, ["wet", "rainfall", "is_wet"])
     given_col = _detect(cols, ["givenName"])
     family_col = _detect(cols, ["familyName"])

@@ -153,10 +153,11 @@ target = data_loader.target_for_round(
     results, int(season), sel["round"],
     name=sel["name"], circuit_id=sel["circuit_id"], date=sel["date"], offline=offline)
 
-# Upcoming race whose qualifying has already run: pull the actual grid so the
-# prediction uses it. The race rows don't exist yet, so it can't come from
-# results. Best-effort and cached; falls back to recent quali pace otherwise.
-if not offline and not target.grid and not sel["completed"]:
+# If the starting grid didn't come through from the results (an upcoming race
+# whose grid isn't set yet, or a completed race where the data source omitted the
+# grid column), fetch it from the qualifying session. Best-effort and cached;
+# falls back to recent qualifying pace otherwise.
+if not offline and not target.grid:
     qgrid = _quali_grid(int(season), int(sel["round"]))
     if qgrid:
         target.grid = {d: qgrid[d] for d in target.drivers if d in qgrid}

@@ -159,6 +159,22 @@ def test_forecast_unavailable_without_network():
     assert weather.race_weather_forecast("monaco", "not-a-date").available is False
 
 
+def test_grid_column_detected_across_schemas():
+    from src import data_loader as dl
+    base = pd.DataFrame({
+        "driverId": ["leclerc", "norris", "verstappen"],
+        "givenName": ["Charles", "Lando", "Max"],
+        "familyName": ["Leclerc", "Norris", "Verstappen"],
+        "constructorName": ["Ferrari", "McLaren", "Red Bull"],
+        "position": [1, 2, 3], "grid": [1, 3, 2], "status": ["Finished"] * 3,
+    })
+    # Lowercase 'grid' (FastF1 Ergast) and a 'GridPosition' variant both populate.
+    for col in ("grid", "GridPosition"):
+        df = base.rename(columns={"grid": col})
+        out = dl._normalise_results(df, 2026, 6, "monaco")
+        assert out["grid"].tolist() == [1, 3, 2], f"grid lost with column {col!r}"
+
+
 # --------------------------------------------------------------------------- #
 # Backtest
 # --------------------------------------------------------------------------- #
