@@ -76,6 +76,19 @@ def _is_mechanical(status: str) -> bool:
     return str(status) in MECHANICAL_STATUS
 
 
+def _is_dnf(status) -> bool:
+    """True if the driver did not finish, for any reason (mechanical failure,
+    accident, collision, or other retirement). Classified finishers have status
+    'Finished' or '+N Lap(s)'; everything else is a retirement. A missing status
+    is treated as a finish, so it is never over-counted."""
+    if status is None:
+        return False
+    s = str(status).strip()
+    if not s or s.lower() in ("nan", "none", "na", "<na>"):
+        return False
+    return not s.startswith(FINISHED_PREFIXES)
+
+
 def _ergast():
     import tempfile
     from pathlib import Path
@@ -186,13 +199,15 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
         out["wet"] = 0
     if status_col:
         out["mechanical_dnf"] = df[status_col].apply(_is_mechanical).astype(int)
+        out["dnf"] = df[status_col].apply(_is_dnf).astype(int)
     else:
         out["mechanical_dnf"] = 0
+        out["dnf"] = 0
     out["season"] = season
     out["round"] = rnd
     out["circuit_id"] = circuit_id
     return out[["season", "round", "circuit_id", "driver", "driver_name",
-                "constructor", "position", "mechanical_dnf", "grid", "wet"]]
+                "constructor", "position", "mechanical_dnf", "dnf", "grid", "wet"]]
 
 
 def _results_with_retry(ergast, season: int, rnd: int, retries: int = 4):

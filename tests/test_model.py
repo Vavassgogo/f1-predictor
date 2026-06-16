@@ -82,8 +82,40 @@ def test_dnf_rate_shrinkage_bounds():
         "mechanical_dnf": [1, 1, 1, 1],
     })
     r = features.dnf_rate(df, ["A"], window=16, prior_rate=0.08, prior_strength=10)
-    # 4/4 mechanical DNFs but shrunk toward prior => well below 1.0
+    # 4/4 DNFs but shrunk toward prior => well below 1.0
     assert 0.08 < r["A"] < 0.45
+
+
+def test_dnf_rate_counts_all_retirements():
+    # A retires only mechanically; B only via incidents. Counting all retirements,
+    # they should come out equal -- the broadened term does not privilege failures.
+    df = pd.DataFrame({
+        "season": [2025] * 6, "round": [1, 2, 3, 1, 2, 3],
+        "driver": ["A", "A", "A", "B", "B", "B"],
+        "position": [20, 1, 2, 20, 1, 2],
+        "mechanical_dnf": [1, 0, 0, 0, 0, 0],
+        "dnf": [1, 0, 0, 1, 0, 0],
+    })
+    r = features.dnf_rate(df, ["A", "B"], window=16, prior_rate=0.10, prior_strength=10)
+    assert abs(r["A"] - r["B"]) < 1e-9     # incident DNF counts the same as mechanical
+    # Falls back to mechanical_dnf when no `dnf` column exists.
+    r2 = features.dnf_rate(df.drop(columns=["dnf"]), ["A", "B"],
+                           window=16, prior_rate=0.10, prior_strength=10)
+    assert r2["A"] > r2["B"]               # only A has a mechanical DNF
+
+
+def test_dnf_classifier():
+    from src import data_loader as dl
+    assert dl._is_dnf("Finished") is False
+    assert dl._is_dnf("+1 Lap") is False
+    assert dl._is_dnf("Engine") is True
+    assert dl._is_dnf("Collision") is True
+    assert dl._is_dnf("Accident") is True
+    assert dl._is_dnf(None) is False
+    assert dl._is_dnf(float("nan")) is False
+    # mechanical is a strict subset of dnf
+    assert dl._is_mechanical("Engine") and dl._is_dnf("Engine")
+    assert not dl._is_mechanical("Collision") and dl._is_dnf("Collision")
 
 
 def test_qualifying_strength_sources():

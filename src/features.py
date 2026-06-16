@@ -124,28 +124,30 @@ def dnf_rate(
     results: pd.DataFrame,
     drivers: list[str],
     window: int = 16,
-    prior_rate: float = 0.08,
+    prior_rate: float = 0.10,
     prior_strength: float = 10.0,
 ) -> dict[str, float]:
     """
-    Mechanical-retirement probability per driver, Beta-Binomial shrunk toward a
-    grid prior to stabilise small samples.
+    Retirement probability per driver, Beta-Binomial shrunk toward a grid prior to
+    stabilise small samples.
 
-        p_hat = (mech_dnf + prior_rate * prior_strength)
-                / (starts + prior_strength)
+        p_hat = (dnf + prior_rate * prior_strength) / (starts + prior_strength)
 
-    Requires a boolean/int 'mechanical_dnf' column; if absent, every driver
-    receives the prior rate.
+    Counts all retirements (mechanical failures, accidents, and collisions) via a
+    `dnf` column when present, falling back to `mechanical_dnf` for older data. If
+    neither exists, every driver receives the prior rate.
     """
-    if "mechanical_dnf" not in results.columns:
+    col = ("dnf" if "dnf" in results.columns
+           else "mechanical_dnf" if "mechanical_dnf" in results.columns else None)
+    if col is None:
         return {d: prior_rate for d in drivers}
     df = results.sort_values(["season", "round"])
     out: dict[str, float] = {}
     for d in drivers:
         sub = df[df["driver"] == d].tail(window)
         starts = len(sub)
-        mech = float(sub["mechanical_dnf"].sum()) if starts else 0.0
-        p = (mech + prior_rate * prior_strength) / (starts + prior_strength)
+        rets = float(sub[col].sum()) if starts else 0.0
+        p = (rets + prior_rate * prior_strength) / (starts + prior_strength)
         out[d] = float(min(max(p, 0.0), 0.6))   # clamp for numerical safety
     return out
 

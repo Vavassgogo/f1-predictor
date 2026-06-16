@@ -30,7 +30,7 @@ class ModelConfig:
     form_window: int = 8
     track_min_samples: int = 2
     dnf_window: int = 16
-    dnf_prior_rate: float = 0.08
+    dnf_prior_rate: float = 0.10          # baseline retirement rate (all causes)
     dnf_prior_strength: float = 10.0
 
     # Strength assembly weights (logit per std-dev)
