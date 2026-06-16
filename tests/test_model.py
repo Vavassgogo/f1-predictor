@@ -233,6 +233,39 @@ def test_driver_number_lookup():
     assert tgt.number_of("not_a_real_driver") == "—"
 
 
+def test_not_classified_runner_is_dnf():
+    # A car many laps down that the feed marks 'N' (not classified) must be a DNF
+    # even though its status string carries a lap count -- the Albon/Barcelona case.
+    from src.data_loader import _did_not_finish
+    assert _did_not_finish("+11 Laps", "N") is True
+    assert _did_not_finish("+8 Laps", "N") is True
+    # Classified lapped finishers (numeric positionText) stay finishers.
+    assert _did_not_finish("+1 Lap", "18") is False
+    assert _did_not_finish("2 Laps", "15") is False
+    # Classified retirement that kept a numeric position is still a DNF.
+    assert _did_not_finish("Power Unit", "15") is True
+    # No status but not classified -> DNF.
+    assert _did_not_finish(None, "N") is True
+
+
+def test_ninety_percent_distance_rule():
+    # Even if the source lists a many-laps-down car with a numeric position, the
+    # 90%-distance rule classifies it as a DNF.
+    import pandas as pd
+    from src.data_loader import _normalise_results
+    df = pd.DataFrame([
+        dict(driverId="w", givenName="W", familyName="W", constructorName="A",
+             position=1, positionText="1", status="Finished", grid=1, number=1, laps=66),
+        dict(driverId="nc", givenName="N", familyName="C", constructorName="B",
+             position=18, positionText="18", status="+11 Laps", grid=18, number=23, laps=55),
+        dict(driverId="lap", givenName="L", familyName="P", constructorName="B",
+             position=12, positionText="12", status="+2 Laps", grid=16, number=55, laps=64),
+    ])
+    out = _normalise_results(df, 2026, 7, "c")
+    assert int(out[out.driver == "nc"]["dnf"].iloc[0]) == 1
+    assert int(out[out.driver == "lap"]["dnf"].iloc[0]) == 0
+
+
 def test_calibrate_params_valid_and_safe():
     from src import data_loader, calibration, config
     res, _ = data_loader.load_sample()

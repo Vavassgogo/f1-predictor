@@ -116,21 +116,27 @@ def _is_dnf(status) -> bool:
 
 
 def _did_not_finish(status, postext) -> bool:
-    """Combined DNF decision: status first, positionText as a fallback.
+    """Combined DNF / not-classified decision.
 
-    The status string is authoritative because it separates a lapped finisher
-    from a retirement, and so catches a late (classified) retirement that a
-    position-only check would read as a finish. Only when status is missing does
-    positionText decide: a numeric value is a classified finisher; a letter code
-    ('R', 'W', 'D', 'E', 'F', 'N') is a retirement or exclusion."""
+    positionText is checked first for a non-classified or retirement code
+    ('N' not classified, 'R' retired, 'D' disqualified, 'E' excluded, 'W' withdrawn,
+    'F' failed to qualify). These are authoritative: a car many laps down that did
+    not complete 90% of the race distance is marked 'N' even though its status reads
+    a lap count (e.g. '+11 Laps'), and must not be counted as a finisher. Only when
+    positionText is a classified (numeric) position or missing does the status string
+    decide: 'Finished' or a lapped classification is a finish; any other status is a
+    retirement (this still catches a classified retirement that kept a numeric
+    position). With neither signal, treat as a finisher so DNFs are never
+    over-counted."""
+    pt = "" if postext is None else str(postext).strip()
+    if pt and pt.lower() not in ("nan", "none", "na", "<na>"):
+        if not pt.isdigit():
+            return True
     if status is not None:
         s = str(status).strip()
         if s and s.lower() not in ("nan", "none", "na", "<na>"):
             return _is_dnf(status)
-    pt = str(postext).strip()
-    if not pt or pt.lower() in ("nan", "none", "na", "<na>"):
-        return False
-    return not pt.isdigit()
+    return False
 
 
 def _ergast():
@@ -212,6 +218,7 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
     cons_col = _detect(cols, ["constructorName", "constructorId"])
     num_col = _detect(cols, ["number", "permanentNumber", "driverNumber",
                              "DriverNumber", "car_number", "carNumber"])
+    laps_col = _detect(cols, ["laps", "Laps", "laps_completed", "lapsCompleted"])
     if driver_col is None or pos_col is None:
         raise ValueError("unexpected results schema from data source")
 
@@ -259,6 +266,17 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
                   else pd.Series(index=df.index, dtype=object))
         dnf_ser = pd.Series(
             [_did_not_finish(a, b) for a, b in zip(st_ser, pt_ser)], index=df.index)
+        # FIA 90%-distance rule: a car that completes under 90% of the winner's lap
+        # count is not classified (a DNF), even if its status shows a lap count. This
+        # is the authoritative backstop when the data source still lists such a car
+        # with a numeric position (e.g. a runner many laps down).
+        if laps_col is not None:
+            laps = pd.to_numeric(df[laps_col], errors="coerce")
+            if laps.notna().any():
+                max_laps = float(laps.max(skipna=True))
+                if max_laps > 0:
+                    not_classified = (laps < 0.9 * max_laps).fillna(False)
+                    dnf_ser = dnf_ser | not_classified
         out["dnf"] = dnf_ser.astype(int)
         if status_col:
             out["mechanical_dnf"] = (st_ser.apply(_is_mechanical) & dnf_ser).astype(int)
