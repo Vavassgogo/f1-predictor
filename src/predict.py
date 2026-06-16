@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from . import config, data_loader, features, ratings, regulations, simulator
+from . import config, data_loader, features, ratings, regulations, simulator, tracks
 from .ai_layer import AIResult, augment
 
 
@@ -28,6 +28,8 @@ class PredictionReport:
     ai: AIResult
     offline: bool
     components: dict = field(default_factory=dict)
+    quali_source: str = "unavailable"
+    track: tracks.TrackEffect | None = None
 
 
 def build_prediction(
@@ -64,10 +66,15 @@ def build_prediction(
     track_z = features.track_affinity(
         results, drivers, target.circuit_id, min_samples=cfg.track_min_samples)
     dev_z = features.constructor_development(results, drivers, team_of)
+    quali_z, quali_source = features.qualifying_strength(
+        results, drivers, target_grid=target.grid, window=cfg.quali_window)
     recent = features.last_n_results(results, drivers, n=5)
     dnf = features.dnf_rate(
         results, drivers, window=cfg.dnf_window,
         prior_rate=cfg.dnf_prior_rate, prior_strength=cfg.dnf_prior_strength)
+
+    # Track overtaking difficulty -> simulation-temperature multiplier.
+    track = tracks.overtaking_factor(results, target.circuit_id, cfg)
 
     # Optional AI augmentation (open-source model + retrieved news)
     ai = AIResult(enabled=False, status="AI layer not requested.")
@@ -85,13 +92,13 @@ def build_prediction(
         )
 
     theta = ratings.assemble_theta(
-        drivers, elo, form_z=form_z, track_z=track_z, dev_z=dev_z,
+        drivers, elo, form_z=form_z, track_z=track_z, dev_z=dev_z, quali_z=quali_z,
         ai_adj=ai.adjustments if ai.enabled else None,
-        w_form=cfg.w_form, w_track=cfg.w_track, w_dev=cfg.w_dev,
+        w_form=cfg.w_form, w_track=cfg.w_track, w_dev=cfg.w_dev, w_quali=cfg.w_quali,
     )
     p_dnf = np.array([dnf.get(d, cfg.dnf_prior_rate) for d in drivers])
 
-    tau = cfg.tau * regime.tau_multiplier
+    tau = cfg.tau * regime.tau_multiplier * track.tau_multiplier
 
     sim = simulator.simulate_race(
         drivers, theta, p_dnf, tau=tau, n_sims=cfg.n_sims, seed=seed)
@@ -109,6 +116,7 @@ def build_prediction(
         "form_z": {d: round(form_z.get(d, 0.0), 3) for d in drivers},
         "track_z": {d: round(track_z.get(d, 0.0), 3) for d in drivers},
         "dev_z": {d: round(dev_z.get(d, 0.0), 3) for d in drivers},
+        "quali_z": {d: round(quali_z.get(d, 0.0), 3) for d in drivers},
         "theta": {d: round(float(theta[i]), 3) for i, d in enumerate(drivers)},
         "p_dnf": {d: round(float(p_dnf[i]), 3) for i, d in enumerate(drivers)},
         "recent": recent,
@@ -117,4 +125,5 @@ def build_prediction(
     return PredictionReport(
         target=target, table=table, sim=sim, regime=regime,
         tau_used=tau, ai=ai, offline=offline, components=components,
+        quali_source=quali_source, track=track,
     )

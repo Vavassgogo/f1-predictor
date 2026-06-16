@@ -26,7 +26,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from src import config, features, ratings, simulator
+from src import config, features, ratings, simulator, tracks
 
 
 # --------------------------------------------------------------------------- #
@@ -86,6 +86,44 @@ def test_dnf_rate_shrinkage_bounds():
     assert 0.08 < r["A"] < 0.45
 
 
+def test_qualifying_strength_sources():
+    df = pd.DataFrame({
+        "season": [2025] * 6, "round": [1, 1, 1, 2, 2, 2],
+        "driver": ["A", "B", "C", "A", "B", "C"],
+        "position": [1, 2, 3, 1, 2, 3],
+        "grid": [1, 2, 3, 2, 1, 3],
+    })
+    # Actual grid supplied: pole (grid 1) must be strongest, sign-flipped + z-scored.
+    z, src = features.qualifying_strength(df, ["A", "B", "C"],
+                                          target_grid={"A": 1, "B": 2, "C": 3})
+    assert src == "actual grid"
+    assert z["A"] > z["B"] > z["C"]
+    # No target grid: falls back to recent qualifying pace from history.
+    z2, src2 = features.qualifying_strength(df, ["A", "B", "C"], target_grid=None)
+    assert src2 == "recent qualifying pace"
+    assert abs(sum(z2.values())) < 1e-9   # z-scored => ~zero mean
+    # No grid column at all: neutral and flagged unavailable.
+    z3, src3 = features.qualifying_strength(
+        df.drop(columns=["grid"]), ["A", "B", "C"], target_grid=None)
+    assert src3 == "unavailable" and set(z3.values()) == {0.0}
+
+
+def test_overtaking_factor_orders_tracks():
+    cfg = config.DEFAULT
+    df = pd.read_csv(config.SAMPLE_DATA)
+    hard = tracks.overtaking_factor(df, "monaco", cfg)
+    easy = tracks.overtaking_factor(df, "bahrain", cfg)
+    # Monaco is measured as harder to overtake -> lower tau multiplier than Bahrain.
+    assert hard.tau_multiplier < easy.tau_multiplier
+    assert hard.ease < easy.ease
+    # Multipliers stay within the configured clamp.
+    for eff in (hard, easy):
+        assert cfg.overtaking_tau_lo <= eff.tau_multiplier <= cfg.overtaking_tau_hi
+    # Unknown circuit with no history falls back to the neutral prior.
+    unknown = tracks.overtaking_factor(df, "no_such_circuit", cfg)
+    assert unknown.source == "curated prior"
+
+
 # --------------------------------------------------------------------------- #
 # Backtest
 # --------------------------------------------------------------------------- #
@@ -111,10 +149,16 @@ def _predict_one(history: pd.DataFrame, field: list[str], circuit: str,
                 if len(sub):
                     team_of[d] = str(sub.iloc[-1]["constructor"])
         dev_z = features.constructor_development(history, field, team_of)
+        # Qualifying pace from history only (no peek at the target's actual grid),
+        # so the backtest stays a genuine pre-qualifying test.
+        quali_z, _ = features.qualifying_strength(
+            history, field, target_grid=None, window=cfg.quali_window)
         theta = ratings.assemble_theta(field, elo, form_z, track_z, dev_z=dev_z,
+                                        quali_z=quali_z,
                                         w_form=cfg.w_form, w_track=cfg.w_track,
-                                        w_dev=cfg.w_dev)
-        tau = cfg.tau
+                                        w_dev=cfg.w_dev, w_quali=cfg.w_quali)
+        track = tracks.overtaking_factor(history, circuit, cfg)
+        tau = cfg.tau * track.tau_multiplier
         p_dnf = np.array([dnf[d] for d in field])
     sim = simulator.simulate_race(field, theta, p_dnf, tau=tau,
                                   n_sims=cfg.n_sims, seed=seed)

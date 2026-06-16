@@ -37,6 +37,19 @@ class ModelConfig:
     w_form: float = 0.35
     w_track: float = 0.25
     w_dev: float = 0.20                   # constructor development / upgrade adaptation
+    w_quali: float = 0.45                 # qualifying / grid position (a top predictor)
+
+    # Qualifying feature
+    quali_window: int = 6                 # recent races for the quali-pace fallback
+
+    # Track overtaking difficulty -> simulation-temperature modulation.
+    # Measured from history as how much positions shuffle from grid to flag at a
+    # circuit. Hard-to-overtake tracks (Monaco) compress that, so the grid order
+    # largely sticks: tau is scaled down there and up where passing is easy.
+    overtaking_beta: float = 0.16         # sensitivity of tau to the shuffle score
+    overtaking_tau_lo: float = 0.70       # min tau multiplier (hardest tracks)
+    overtaking_tau_hi: float = 1.30       # max tau multiplier (easiest tracks)
+    overtaking_prior_races: float = 4.0   # shrinkage toward the curated prior
 
     # Simulator
     tau: float = 1.30                     # base temperature

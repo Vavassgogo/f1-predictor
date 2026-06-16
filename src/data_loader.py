@@ -55,12 +55,15 @@ class RaceTarget:
     # show bare codes.
     driver_names: dict = None        # driver_id -> "Given Family"
     constructors: dict = None        # driver_id -> "Team name"
+    grid: dict = None                # driver_id -> starting grid slot (if known)
 
     def __post_init__(self):
         if self.driver_names is None:
             self.driver_names = {}
         if self.constructors is None:
             self.constructors = {}
+        if self.grid is None:
+            self.grid = {}
 
     def name_of(self, driver_id: str) -> str:
         return self.driver_names.get(driver_id, driver_id)
@@ -94,6 +97,36 @@ def _ergast():
     return Ergast(result_type="pandas", auto_cast=True)
 
 
+def fetch_qualifying_grid(season: int, rnd: int) -> dict:
+    """
+    Best-effort starting grid from a session that has already qualified but not
+    yet raced. Returns {driver_id: grid_slot}, or {} if unavailable.
+
+    Used for an upcoming race once qualifying has run; the race rows do not exist
+    yet, so the grid cannot come from results. Any failure (no session, offline,
+    rate limit) returns an empty dict and the model falls back to quali pace.
+    """
+    try:
+        ergast = _ergast()
+        q = ergast.get_qualifying_results(season=season, round=rnd)
+        content = q.content[0] if getattr(q, "content", None) else None
+        if content is None or content.empty:
+            return {}
+        cols = set(content.columns)
+        dcol = _detect(cols, ["driverId", "driverCode", "code", "familyName"])
+        pcol = _detect(cols, ["position", "positionText"])
+        if dcol is None or pcol is None:
+            return {}
+        out: dict = {}
+        for d, p in zip(content[dcol].astype(str),
+                        pd.to_numeric(content[pcol], errors="coerce")):
+            if pd.notna(p) and int(p) > 0:
+                out[d] = int(p)
+        return out
+    except Exception:
+        return {}
+
+
 def _detect(colnames, candidates):
     for c in candidates:
         if c in colnames:
@@ -106,6 +139,7 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
     driver_col = _detect(cols, ["driverId", "driverCode", "code", "familyName"])
     pos_col = _detect(cols, ["position", "positionText"])
     status_col = _detect(cols, ["status"])
+    grid_col = _detect(cols, ["grid"])
     given_col = _detect(cols, ["givenName"])
     family_col = _detect(cols, ["familyName"])
     code_col = _detect(cols, ["driverCode", "code"])
@@ -132,6 +166,11 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
     out["position"] = pd.to_numeric(df[pos_col], errors="coerce")
     # Retirements without a numeric classified position sink to the back.
     out["position"] = out["position"].fillna(out["position"].max(skipna=True))
+    if grid_col is not None:
+        out["grid"] = (pd.to_numeric(df[grid_col], errors="coerce")
+                       .fillna(0).astype(int))
+    else:
+        out["grid"] = 0
     if status_col:
         out["mechanical_dnf"] = df[status_col].apply(_is_mechanical).astype(int)
     else:
@@ -140,7 +179,7 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
     out["round"] = rnd
     out["circuit_id"] = circuit_id
     return out[["season", "round", "circuit_id", "driver", "driver_name",
-                "constructor", "position", "mechanical_dnf"]]
+                "constructor", "position", "mechanical_dnf", "grid"]]
 
 
 def _results_with_retry(ergast, season: int, rnd: int, retries: int = 4):
@@ -386,7 +425,7 @@ def _name_team_maps(results: pd.DataFrame) -> tuple[dict, dict]:
 
 
 def filter_history(results: pd.DataFrame, season: int, rnd: int) -> pd.DataFrame:
-    """Rows strictly before (season, rnd) — prevents leaking the target race."""
+    """Rows strictly before (season, rnd), so the target race never leaks in."""
     return results[(results["season"] < season) |
                    ((results["season"] == season) & (results["round"] < rnd))].copy()
 
@@ -421,6 +460,20 @@ def target_for_round(results: pd.DataFrame, season: int, rnd: int,
     completed_before = int(
         results[(results["season"] == season) & (results["round"] < rnd)]["round"].nunique())
 
+    # Starting grid for the target race, if those rows exist (a completed race, or
+    # one whose qualifying has already been recorded). Grid is a pre-race input set
+    # by qualifying, so using it does not leak the result we are predicting.
+    grid_map: dict = {}
+    same = results[(results["season"] == season) & (results["round"] == rnd)]
+    if not same.empty and "grid" in same.columns:
+        for d, g in zip(same["driver"].astype(str), same["grid"]):
+            try:
+                gi = int(g)
+            except (TypeError, ValueError):
+                continue
+            if gi > 0:
+                grid_map[d] = gi
+
     return RaceTarget(
         season=season, round=rnd,
         name=name or f"Round {rnd}",
@@ -428,4 +481,5 @@ def target_for_round(results: pd.DataFrame, season: int, rnd: int,
         races_completed_this_season=completed_before, offline=offline,
         driver_names={d: names.get(d, d) for d in field},
         constructors={d: teams.get(d, "") for d in field},
+        grid=grid_map,
     )

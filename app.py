@@ -47,6 +47,12 @@ def _live_schedule(season: int):
         return None
 
 
+@st.cache_data(show_spinner=False, ttl=30 * 60)
+def _quali_grid(season: int, rnd: int):
+    """Cached best-effort starting grid for an upcoming race; {} if unavailable."""
+    return data_loader.fetch_qualifying_grid(season, rnd)
+
+
 def _pct(x: float) -> str:
     return f"{x * 100:.1f}%"
 
@@ -137,6 +143,14 @@ target = data_loader.target_for_round(
     results, int(season), sel["round"],
     name=sel["name"], circuit_id=sel["circuit_id"], date=sel["date"], offline=offline)
 
+# Upcoming race whose qualifying has already run: pull the actual grid so the
+# prediction uses it. The race rows don't exist yet, so it can't come from
+# results. Best-effort and cached; falls back to recent quali pace otherwise.
+if not offline and not target.grid and not sel["completed"]:
+    qgrid = _quali_grid(int(season), int(sel["round"]))
+    if qgrid:
+        target.grid = {d: qgrid[d] for d in target.drivers if d in qgrid}
+
 st.title("🏁 Formula 1 Race Predictor")
 
 # Transparency: if live but the selected season has no loaded results, the grid
@@ -205,6 +219,29 @@ if report.regime.is_reset_year:
             f"×{report.regime.tau_multiplier:.2f}), so anything this early in the "
             "season is a rough guess.")
 
+# Track character: overtaking difficulty + which qualifying signal is in use.
+tk = report.track
+if tk is not None:
+    short = tk.label.replace(" to overtake", "").capitalize()
+    quali_tag = {"actual grid": "Actual grid",
+                 "recent qualifying pace": "Quali pace",
+                 "unavailable": "—"}.get(report.quali_source, "—")
+    tcol1, tcol2, tcol3 = st.columns(3)
+    tcol1.metric("Track: overtaking", short)
+    tcol2.metric("Overtaking τ", f"×{tk.tau_multiplier:.2f}")
+    tcol3.metric("Qualifying input", quali_tag)
+    grid_note = {
+        "actual grid": "the actual qualifying grid for this race",
+        "recent qualifying pace": "recent qualifying pace (the grid isn't set yet)",
+        "unavailable": "no qualifying data, so this term is neutral",
+    }.get(report.quali_source, report.quali_source)
+    st.caption(
+        f"Overtaking difficulty at `{tk.circuit_id}` is read from how far cars move "
+        f"between grid and finish ({tk.source}, {tk.n_races} races). Hard-to-overtake "
+        f"tracks pull the race randomness down (effective τ = {report.tau_used:.2f}), "
+        f"so the qualifying order sticks more. The qualifying term here uses "
+        f"{grid_note}.")
+
 # Prediction table
 df = pd.DataFrame(report.table)
 df_display = df.assign(
@@ -259,13 +296,16 @@ with st.expander("Model component breakdown (per driver)"):
         "form_z": [comp["form_z"][d] for d in report.target.drivers],
         "track_z": [comp["track_z"][d] for d in report.target.drivers],
         "dev_z": [comp["dev_z"][d] for d in report.target.drivers],
+        "quali_z": [comp["quali_z"][d] for d in report.target.drivers],
         "θ (strength)": [comp["theta"][d] for d in report.target.drivers],
         "p_dnf": [comp["p_dnf"][d] for d in report.target.drivers],
     }).sort_values("θ (strength)", ascending=False)
     st.dataframe(cdf, hide_index=True, width="stretch")
     st.caption("θ = Elo (logit) + w_form·form_z + w_track·track_z + w_dev·dev_z "
-               "(+ AI). The simulator samples finishing orders from a "
-               "Plackett-Luce model over θ via the Gumbel-max method.")
+               "+ w_quali·quali_z (+ AI). quali_z is the qualifying/grid signal. "
+               "The simulator samples finishing orders from a Plackett-Luce model "
+               "over θ via the Gumbel-max method, with the temperature set by the "
+               "regulations and the track's overtaking difficulty.")
 
 if report.ai.enabled and report.ai.rationale:
     with st.expander("AI adjustment rationale (open-source model)"):
@@ -298,6 +338,14 @@ with st.expander("How this works (methodology summary)"):
         "off the table), how well a driver tends to go at this particular circuit, "
         "each team's development trend over the season, and a shrunk estimate of how "
         "often the car actually breaks down.\n\n"
+        "Two of those layers come straight from the videos this was based on. "
+        "Qualifying matters a lot: if the grid for the race is known it goes in "
+        "directly, and if it isn't yet, each driver's recent qualifying pace stands "
+        "in for it. And every track has its own overtaking character, measured from "
+        "how much cars actually move between the grid and the flag there. Somewhere "
+        "like Monaco the order barely changes, so the model turns the race "
+        "randomness down and the grid largely decides the result; somewhere like "
+        "Bahrain it turns it up.\n\n"
         "Reset years (2014, 2017, 2022, 2026) get special treatment, since the "
         "order tends to reshuffle: the model leans less on old form and adds more "
         "randomness. To turn all of that into probabilities, the simulator runs "

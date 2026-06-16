@@ -117,17 +117,20 @@ def assemble_theta(
     form_z: dict[str, float] | None = None,
     track_z: dict[str, float] | None = None,
     dev_z: dict[str, float] | None = None,
+    quali_z: dict[str, float] | None = None,
     ai_adj: dict[str, float] | None = None,
     w_form: float = 0.35,
     w_track: float = 0.25,
     w_dev: float = 0.20,
+    w_quali: float = 0.45,
 ) -> np.ndarray:
     """
     Combine the rating layers into the latent strength vector theta.
 
-    form_z / track_z / dev_z are expected to be z-scored (mean 0, unit variance
-    across the field) so the weights w_* are interpretable as logit-per-standard-
-    deviation. ai_adj is already in logit units and bounded by the AI layer.
+    form_z / track_z / dev_z / quali_z are expected to be z-scored (mean 0, unit
+    variance across the field) so the weights w_* are interpretable as logit-per-
+    standard-deviation. ai_adj is already in logit units and bounded by the AI
+    layer.
     """
     field_mean = float(np.mean([elo.get(d, DEFAULT_ELO) for d in drivers]))
     theta = np.zeros(len(drivers))
@@ -139,6 +142,8 @@ def assemble_theta(
             t += w_track * track_z.get(d, 0.0)
         if dev_z:
             t += w_dev * dev_z.get(d, 0.0)
+        if quali_z:
+            t += w_quali * quali_z.get(d, 0.0)
         if ai_adj:
             t += ai_adj.get(d, 0.0)
         theta[i] = t

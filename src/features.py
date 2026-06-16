@@ -58,6 +58,45 @@ def recent_form(
     return _zscore(neg)
 
 
+def qualifying_strength(
+    results: pd.DataFrame,
+    drivers: list[str],
+    target_grid: dict[str, int] | None = None,
+    window: int = 6,
+) -> tuple[dict[str, float], str]:
+    """
+    Qualifying / grid signal, z-scored and sign-flipped (lower grid = stronger).
+
+    Grid position is one of the single best predictors of where a car finishes.
+    If the actual grid for the race being predicted is known (`target_grid`, taken
+    from a completed race or from a qualifying session that has already run), that
+    is used directly. Otherwise it falls back to each driver's recent qualifying
+    pace -- the mean grid slot over the last `window` races -- which is available
+    for any race from history.
+
+    Returns (z-scores, source-label).
+    """
+    if target_grid:
+        raw = {d: -float(g) for d, g in target_grid.items()
+               if d in drivers and g and g > 0}
+        if raw:
+            z = _zscore(raw)
+            return {d: z.get(d, 0.0) for d in drivers}, "actual grid"
+
+    if "grid" not in results.columns:
+        return {d: 0.0 for d in drivers}, "unavailable"
+    df = results.sort_values(["season", "round"])
+    raw = {}
+    for d in drivers:
+        sub = df[(df["driver"] == d) & (df["grid"] > 0)].tail(window)
+        if not sub.empty:
+            raw[d] = -float(sub["grid"].mean())
+    if not raw:
+        return {d: 0.0 for d in drivers}, "unavailable"
+    z = _zscore(raw)
+    return {d: z.get(d, 0.0) for d in drivers}, "recent qualifying pace"
+
+
 def track_affinity(
     results: pd.DataFrame,
     drivers: list[str],
