@@ -89,6 +89,23 @@ def _is_dnf(status) -> bool:
     return not s.startswith(FINISHED_PREFIXES)
 
 
+def _retired_from_postext(postext):
+    """Decide DNF from Ergast/Jolpica `positionText`, the canonical signal.
+
+    A classified result -- including a car running at the flag several laps down --
+    carries a numeric positionText. Only genuine retirements and exclusions carry a
+    letter code ('R' retired, 'W' withdrawn, 'D' disqualified, 'E' excluded,
+    'F' failed to qualify, 'N' not classified). Returns True/False, or None when
+    positionText is unavailable so the caller can fall back to the status string.
+
+    This is what stops a lapped finisher being mislabelled as a retirement, which
+    would otherwise inflate the DNF rate the model learns from."""
+    s = str(postext).strip()
+    if not s or s.lower() in ("nan", "none", "na", "<na>"):
+        return None
+    return not s.isdigit()
+
+
 def _ergast():
     import tempfile
     from pathlib import Path
@@ -157,6 +174,7 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
     cols = set(df.columns)
     driver_col = _detect(cols, ["driverId", "driverCode", "code", "familyName"])
     pos_col = _detect(cols, ["position", "positionText"])
+    postext_col = _detect(cols, ["positionText"])
     status_col = _detect(cols, ["status"])
     grid_col = _detect(cols, ["grid", "GridPosition", "gridPosition",
                               "grid_position", "starting_grid", "StartingGrid"])
@@ -197,12 +215,27 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
                       .fillna(0).astype(int).clip(0, 1))
     else:
         out["wet"] = 0
-    if status_col:
-        out["mechanical_dnf"] = df[status_col].apply(_is_mechanical).astype(int)
+    # DNF detection. Prefer positionText (numeric = classified finisher, including
+    # lapped runners; a letter code = retirement/exclusion). Fall back to the
+    # status string only where positionText is missing or unrecognised.
+    if postext_col is not None:
+        retired = df[postext_col].apply(_retired_from_postext)
+        if status_col:
+            status_dnf = df[status_col].apply(_is_dnf)
+            dnf_series = retired.where(retired.notna(), status_dnf)
+        else:
+            dnf_series = retired.fillna(False)
+        out["dnf"] = dnf_series.astype(bool).astype(int)
+    elif status_col:
         out["dnf"] = df[status_col].apply(_is_dnf).astype(int)
     else:
-        out["mechanical_dnf"] = 0
         out["dnf"] = 0
+    # Mechanical retirements are the reliability-attributable subset of DNFs.
+    if status_col:
+        mech = df[status_col].apply(_is_mechanical)
+        out["mechanical_dnf"] = (mech & out["dnf"].astype(bool)).astype(int)
+    else:
+        out["mechanical_dnf"] = 0
     out["season"] = season
     out["round"] = rnd
     out["circuit_id"] = circuit_id
@@ -393,6 +426,35 @@ def load_all(current_season: int, seasons_back: int):
 # Race selection (choose any race, not only the next one)
 # ---------------------------------------------------------------------------
 
+def sprint_rounds(season: int) -> set[int]:
+    """Rounds in `season` that include a sprint race.
+
+    Best-effort and resilient: first the FastF1 event schedule's format flag
+    (which also covers upcoming rounds whose sprint hasn't run yet), then the
+    Ergast/Jolpica sprint-results listing (completed sprints only). Returns an
+    empty set if neither source is reachable, in which case the sprint view is
+    simply hidden rather than shown incorrectly."""
+    rounds: set[int] = set()
+    try:
+        import fastf1
+        sched = fastf1.get_event_schedule(season, include_testing=False)
+        if "EventFormat" in sched.columns and "RoundNumber" in sched.columns:
+            for _, r in sched.iterrows():
+                if "sprint" in str(r["EventFormat"]).lower() and int(r["RoundNumber"]) > 0:
+                    rounds.add(int(r["RoundNumber"]))
+    except Exception:
+        pass
+    if not rounds:
+        try:
+            resp = _ergast().get_sprint_results(season=season)
+            desc = getattr(resp, "description", None)
+            if desc is not None and "round" in desc.columns:
+                rounds.update(int(x) for x in desc["round"].tolist())
+        except Exception:
+            pass
+    return rounds
+
+
 def get_schedule(season: int) -> list[dict]:
     """
     Return the full calendar for a season as a list of
@@ -401,6 +463,7 @@ def get_schedule(season: int) -> list[dict]:
     """
     ergast = _ergast()
     schedule = ergast.get_race_schedule(season).sort_values("round")
+    sprints = sprint_rounds(season)
     today = dt.date.today()
     out = []
     for _, row in schedule.iterrows():
@@ -412,6 +475,7 @@ def get_schedule(season: int) -> list[dict]:
             "circuit_id": str(row.get("circuitId", f"r{int(row['round'])}")),
             "date": str(row.get("raceDate", row.get("date", ""))),
             "completed": bool(ddate is not None and ddate < today),
+            "has_sprint": int(row["round"]) in sprints,
         })
     return out
 
@@ -431,11 +495,13 @@ def schedule_from_results(results: pd.DataFrame, season: int) -> list[dict]:
             "circuit_id": str(rrows["circuit_id"].iloc[0]),
             "date": "",
             "completed": True,
+            "has_sprint": False,
         })
     if out:
         nxt = out[-1]["round"] + 1
         out.append({"round": nxt, "name": f"Round {nxt} (next)",
-                    "circuit_id": out[-1]["circuit_id"], "date": "", "completed": False})
+                    "circuit_id": out[-1]["circuit_id"], "date": "", "completed": False,
+                    "has_sprint": False})
     return out
 
 

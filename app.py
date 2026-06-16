@@ -325,9 +325,18 @@ elif use_weather and not offline and wx is None:
                "16-day horizon, or the circuit has no coordinates on file). The "
                "model is treating it as dry.")
 
-# Prediction table
-tab_race, tab_grid, tab_sprint, tab_actual = st.tabs(
-    ["Race result", "Starting grid", "Sprint race", "Actual result"])
+# Prediction tabs. The sprint view only appears for rounds that actually run a
+# sprint, since most Grands Prix don't have one.
+show_sprint = bool(sel.get("has_sprint"))
+_labels = (["Race result", "Starting grid"]
+           + (["Sprint race"] if show_sprint else [])
+           + ["Actual result"])
+_tabs = st.tabs(_labels)
+tab_race, tab_grid = _tabs[0], _tabs[1]
+if show_sprint:
+    tab_sprint, tab_actual = _tabs[2], _tabs[3]
+else:
+    tab_sprint, tab_actual = None, _tabs[2]
 
 with tab_race:
     df = pd.DataFrame(report.table)
@@ -409,11 +418,12 @@ with tab_grid:
     st.markdown("#### Pole probability")
     st.bar_chart(gc.set_index("label")["pole"], height=360, horizontal=True)
 
-with tab_sprint:
+if show_sprint:
+  with tab_sprint:
     st.caption("A sprint is roughly a third of race distance, so the starting order "
-               "sticks more and fewer cars retire. Points pay to the top 8. This is a "
-               "projection of the sprint format applied to this round; real sprints "
-               "run at only a handful of rounds each season.")
+               "sticks more and fewer cars retire. Points pay to the top 8. The "
+               "projection reuses race pace with a lower temperature and reduced "
+               "retirement rate.")
     sdf = pd.DataFrame(report.sprint_table)
     s_display = sdf.assign(
         Driver=sdf["driver_name"], Team=sdf["team"],

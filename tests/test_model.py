@@ -191,6 +191,31 @@ def test_forecast_unavailable_without_network():
     assert weather.race_weather_forecast("monaco", "not-a-date").available is False
 
 
+def test_lapped_runners_are_not_dnf():
+    import pandas as pd
+    from src import data_loader as dl
+    df = pd.DataFrame([
+        dict(driverId="win", position=1,  positionText="1",  status="Finished"),
+        dict(driverId="lap", position=8,  positionText="8",  status="+1 Lap"),
+        dict(driverId="ret", position=18, positionText="R",  status="Accident"),
+        dict(driverId="eng", position=19, positionText="R",  status="Engine"),
+    ])
+    out = dl._normalise_results(df, 2026, 1, "c").set_index("driver")
+    assert out.loc["win", "dnf"] == 0
+    assert out.loc["lap", "dnf"] == 0          # lapped finisher is NOT a DNF
+    assert out.loc["ret", "dnf"] == 1
+    assert out.loc["eng", "dnf"] == 1
+    assert out.loc["eng", "mechanical_dnf"] == 1   # engine = mechanical
+    assert out.loc["ret", "mechanical_dnf"] == 0   # accident = not mechanical
+
+
+def test_sprint_rounds_returns_int_set():
+    from src import data_loader as dl
+    s = dl.sprint_rounds(2026)
+    assert isinstance(s, set)
+    assert all(isinstance(x, int) for x in s)
+
+
 def test_grid_and_sprint_projections():
     from src import data_loader, predict
     res, tgt = data_loader.load_sample()
