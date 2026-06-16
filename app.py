@@ -72,15 +72,13 @@ _BLUE = "#4c9be8"
 _ORANGE = "#ff7f0e"
 
 
-def _with_predicted_pos(frame, tiebreak):
-    """Return `frame` with a unique 'Pos' (1..N): the model's predicted finishing
-    order, ranked by expected position. Expected position is a continuous mean so
-    ties effectively never occur; the rare exact tie is broken by `tiebreak`
-    (higher = better), which guarantees every driver a distinct position."""
-    f = (frame.sort_values(["exp_position", tiebreak], ascending=[True, False])
-              .reset_index(drop=True))
-    f["Pos"] = range(1, len(f) + 1)
-    return f
+def _predicted_pos_map(frame, tiebreak):
+    """Map driver -> unique predicted finishing position (1..N), ranked by expected
+    position. Expected position is a continuous mean so ties effectively never
+    occur; the rare exact tie is broken by `tiebreak` (higher = better), so every
+    driver gets a distinct position. Does not reorder `frame`."""
+    order = frame.sort_values(["exp_position", tiebreak], ascending=[True, False])
+    return {drv: i for i, drv in enumerate(order["driver"], start=1)}
 
 
 def _prob_bar_chart(rows, value_col, highlight_ids):
@@ -350,22 +348,24 @@ else:
     tab_sprint, tab_actual = None, _tabs[2]
 
 with tab_race:
-    df = _with_predicted_pos(pd.DataFrame(report.table), "p_win")
+    df = pd.DataFrame(report.table)
+    pmap = _predicted_pos_map(df, "p_win")
     base = df.assign(
         Driver=df["driver_name"], Team=df["team"],
         Recent=df["recent"].map(_recent_str),
         Win=df["p_win"].map(_pct), Podium=df["p_podium"].map(_pct),
         Points=df["p_points"].map(_pct), DNF=df["p_dnf"].map(_pct),
-    ).rename(columns={"Pos": "#"})
-    race_cols = ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points", "DNF"]
+        **{"Est. finish": df["driver"].map(pmap).astype(int)},
+    ).rename(columns={"rank": "#"})
+    race_cols = ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points", "DNF", "Est. finish"]
     if has_actual:
         base["Actual"] = df["driver"].map(
             lambda d: actual_finish.get(d, "—")).astype("object")
         race_cols.append("Actual")
     df_display = base[race_cols]
-    st.caption("Rows are the predicted finishing order (a unique position per "
-               "driver). Win / Podium / Points / DNF are probabilities over the full "
-               "race; ‘Recent’ = last five finishing positions, most recent first."
+    st.caption("‘Est. finish’ is the model's predicted finishing position (a unique "
+               "place per driver); Win / Podium / Points / DNF are probabilities over "
+               "the full race. ‘Recent’ = last five finishes, most recent first."
                + (" ‘Actual’ = where the driver actually finished." if has_actual else ""))
     st.dataframe(df_display, hide_index=True, width="stretch",
                  height=min(38 * len(df) + 38, 820))
@@ -385,7 +385,7 @@ with tab_race:
             "two answer different questions: *will they finish* versus *how far up "
             "if they do*.")
 
-    chart_df = df.sort_values("p_win", ascending=False).head(12).copy()
+    chart_df = df.head(12).copy()
     chart_df["label"] = chart_df["driver_name"] + " (" + chart_df["team"].str.slice(0, 12) + ")"
     actual_winner = next((d for d, p in actual_finish.items() if p == 1), None) if has_actual else None
     win_actual = {actual_winner} if actual_winner else set()
@@ -408,14 +408,16 @@ with tab_grid:
                "pace (Elo, recent form, and recent qualifying pace). It does not use "
                "the actual grid, so it is a genuine qualifying forecast rather than a "
                "read-back.")
-    gdf = _with_predicted_pos(pd.DataFrame(report.grid_table), "pole")
+    gdf = pd.DataFrame(report.grid_table)
+    gmap = _predicted_pos_map(gdf, "pole")
     g_base = gdf.assign(
         Driver=gdf["driver_name"], Team=gdf["team"],
         Pole=gdf["pole"].map(_pct),
         **{"Front row": gdf["front_row"].map(_pct),
-           "Top 10 (Q3)": gdf["top10"].map(_pct)},
-    ).rename(columns={"Pos": "#"})
-    grid_cols = ["#", "Driver", "Team", "Pole", "Front row", "Top 10 (Q3)"]
+           "Top 10 (Q3)": gdf["top10"].map(_pct),
+           "Est. grid": gdf["driver"].map(gmap).astype(int)},
+    ).rename(columns={"rank": "#"})
+    grid_cols = ["#", "Driver", "Team", "Pole", "Front row", "Top 10 (Q3)", "Est. grid"]
     if has_actual and actual_grid:
         g_base["Actual grid"] = gdf["driver"].map(
             lambda d: actual_grid.get(d, "—")).astype("object")
@@ -423,7 +425,7 @@ with tab_grid:
     g_display = g_base[grid_cols]
     st.dataframe(g_display, hide_index=True, width="stretch",
                  height=min(38 * len(gdf) + 38, 820))
-    gc = gdf.sort_values("pole", ascending=False).head(12).copy()
+    gc = gdf.head(12).copy()
     gc["label"] = gc["driver_name"] + " (" + gc["team"].str.slice(0, 12) + ")"
     st.markdown("#### Pole probability")
     st.bar_chart(gc.set_index("label")["pole"], height=360, horizontal=True)
@@ -434,18 +436,20 @@ if show_sprint:
                "sticks more and fewer cars retire. Points pay to the top 8. The "
                "projection reuses race pace with a lower temperature and reduced "
                "retirement rate.")
-    sdf = _with_predicted_pos(pd.DataFrame(report.sprint_table), "win")
+    sdf = pd.DataFrame(report.sprint_table)
+    smap = _predicted_pos_map(sdf, "win")
     s_display = sdf.assign(
         Driver=sdf["driver_name"], Team=sdf["team"],
         Recent=sdf["recent"].map(_recent_str),
         Win=sdf["win"].map(_pct), Podium=sdf["podium"].map(_pct),
         DNF=sdf["p_dnf"].map(_pct),
-        **{"Points (top 8)": sdf["points"].map(_pct)},
-    ).rename(columns={"Pos": "#"})[
-        ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points (top 8)", "DNF"]]
+        **{"Points (top 8)": sdf["points"].map(_pct),
+           "Est. finish": sdf["driver"].map(smap).astype(int)},
+    ).rename(columns={"rank": "#"})[
+        ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points (top 8)", "DNF", "Est. finish"]]
     st.dataframe(s_display, hide_index=True, width="stretch",
                  height=min(38 * len(sdf) + 38, 820))
-    sc = sdf.sort_values("win", ascending=False).head(12).copy()
+    sc = sdf.head(12).copy()
     sc["label"] = sc["driver_name"] + " (" + sc["team"].str.slice(0, 12) + ")"
     st.markdown("#### Sprint win probability")
     st.bar_chart(sc.set_index("label")["win"], height=360, horizontal=True)
@@ -459,8 +463,7 @@ with tab_actual:
         name_of = report.target.name_of
         team_of = report.target.team_of
         pred_win = {r["driver"]: r["p_win"] for r in report.table}
-        _race_ranked = _with_predicted_pos(pd.DataFrame(report.table), "p_win")
-        pred_pos_map = dict(zip(_race_ranked["driver"], _race_ranked["Pos"]))
+        pred_pos_map = _predicted_pos_map(pd.DataFrame(report.table), "p_win")
 
         # Accuracy snapshot
         actual_winner = next((d for d, p in actual_finish.items() if p == 1), None)
