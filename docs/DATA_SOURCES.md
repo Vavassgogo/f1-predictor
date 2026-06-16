@@ -17,8 +17,8 @@ season from 1950 to the present.
 - Licence: Apache-2.0 (code). Data is provided for non-commercial use; this
   project is non-commercial and educational.
 
-If you use Jolpica-F1 at any scale, consider supporting their hosting costs —
-the maintainers run it as a volunteer, donation-funded project.
+If you lean on Jolpica-F1 at any scale, it is worth supporting their hosting
+costs; the maintainers run it as a volunteer, donation-funded project.
 
 ## Access library — FastF1
 
@@ -37,7 +37,7 @@ project does not yet use it (see METHODOLOGY §9, future work).
 ## 2026 technical regulations — domain references
 
 The regulation-regime layer (`src/regulations.py`) treats 2026 as a dual reset.
-The relevant facts — paraphrased from the sources below — are:
+The relevant facts, paraphrased from the sources below, are:
 
 - 2026 introduces a new power-unit formula and a new aerodynamic concept
   simultaneously, the first such combined overhaul in over a decade, resetting
@@ -67,31 +67,44 @@ reproduced.
 The Jolpica-F1 results include each driver's given and family names and their
 constructor. The loader (`src/data_loader.py`) retains these so every prediction
 is labelled with a real name and team rather than an opaque identifier. The
-offline sample uses clearly-synthetic placeholder names and team names.
+offline sample uses the real 2026 grid (real names and teams) with synthetic
+results.
 
 ## Open-source AI layer and news retrieval
 
 The optional augmentation layer (`src/ai_layer.py`) uses an **open-source LLM**
 served through any OpenAI-compatible endpoint:
 
-- **Ollama** (default) — a local runtime for open-weight models, installed and
-  started automatically by the launcher. No key, nothing leaves the machine.
+- Ollama (the default): a local runtime for open-weight models, installed and
+  started by the launcher. No key, and nothing leaves the machine.
   Project: https://ollama.com
-- Open-weight model **Gemma 4** (Google DeepMind, Apache-2.0), pulled
-  automatically by the launcher. Gemma: https://deepmind.google/models/gemma/
-- The generic **`openai`** Python client is used only as an OpenAI-compatible
-  transport; no OpenAI account is required for a local server.
+- The model is Gemma 4 (Google DeepMind, Apache-2.0), pulled automatically by the
+  launcher. Gemma: https://deepmind.google/models/gemma/
+- The generic `openai` Python client is used only as an OpenAI-compatible
+  transport. No OpenAI account is needed for a local server.
 
 To ground the model on current information (a local model has a training
 cut-off), the layer retrieves recent F1 headlines at run time from a public RSS
 feed (Autosport / Motorsport / PlanetF1 are tried in order). Only headline text
 is used as transient grounding context; no article text is stored or reproduced.
 
+## Weather — Open-Meteo
+
+Race-day weather comes from Open-Meteo, an open-source weather API that is free for
+non-commercial use and needs no API key or sign-up. The forecast endpoint
+(`api.open-meteo.com/v1/forecast`) is queried for the circuit's coordinates and the
+race date, up to its ~16-day horizon; for past races the historical archive
+endpoint (`archive-api.open-meteo.com/v1/archive`) is used instead. Only daily
+fields are requested (precipitation probability or sum, plus max temperature and
+wind). The data is licensed CC BY 4.0. Circuit coordinates are a small static table
+in `src/weather.py` (they could also be read from the Ergast/Jolpica circuit
+records). Every call is best-effort and cached; any failure leaves the race treated
+as dry.
+
 ## Inspirations
 
-The project sits in the lineage of open F1 analytics built on Ergast/FastF1 —
-Elo-style driver trackers, fantasy-tipping tools, and lap-time analysis
-notebooks. The modelling here (Plackett-Luce finishing-order model sampled by the
+The project sits in the lineage of open F1 analytics built on Ergast/FastF1:
+Elo-style driver trackers, fantasy-tipping tools, lap-time analysis notebooks. The modelling here (Plackett-Luce finishing-order model sampled by the
 Gumbel-max method, with a regime-aware Monte Carlo temperature and an Elo
 backbone calibrated to be consistent with that ranking model) and all code are
 original to this project. Academic references for the statistical methods are

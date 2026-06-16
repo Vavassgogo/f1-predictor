@@ -471,6 +471,25 @@ def target_for_round(results: pd.DataFrame, season: int, rnd: int,
     names, teams = _name_team_maps(results)
     same = results[(results["season"] == season) & (results["round"] == rnd)]
 
+    # Identity: prefer the name and team as they were IN the target race's own
+    # rows, falling back to the latest-known for anything missing. Without this,
+    # a driver who changed teams is labelled with their most recent team (so a
+    # past race can show three cars for one team), and a driver new to the data
+    # can show up as a bare id.
+    if not same.empty:
+        has_n = "driver_name" in same.columns
+        has_t = "constructor" in same.columns
+        for _, r in same.iterrows():
+            d = str(r["driver"])
+            if has_n:
+                nm = str(r["driver_name"]).strip()
+                if nm and nm.lower() != "nan":
+                    names[d] = nm
+            if has_t:
+                tm = str(r["constructor"]).strip()
+                if tm and tm.lower() != "nan":
+                    teams[d] = tm
+
     # Field: prefer the drivers who actually took part in THIS race (the target
     # round's own rows). That is the correct entry list -- it includes this
     # season's rookies and excludes drivers who have left -- and it is the only

@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import os
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -65,6 +66,32 @@ def _pct(x: float) -> str:
 
 def _recent_str(xs) -> str:
     return " · ".join(str(x) for x in xs) if xs else "—"
+
+
+_BLUE = "#4c9be8"
+_ORANGE = "#ff7f0e"
+
+
+def _prob_bar_chart(rows, value_col, highlight_ids):
+    """Horizontal probability bars; drivers in `highlight_ids` are drawn orange
+    (used to mark who actually won / made the podium)."""
+    data = pd.DataFrame(rows).copy()
+    data["Driver"] = data["label"]
+    data["Probability"] = data[value_col]
+    data["Actual"] = data["driver"].isin(set(highlight_ids))
+    color = (alt.condition("datum.Actual", alt.value(_ORANGE), alt.value(_BLUE))
+             if highlight_ids else alt.value(_BLUE))
+    return (
+        alt.Chart(data)
+        .mark_bar()
+        .encode(
+            x=alt.X("Probability:Q", axis=alt.Axis(format="%"), title=None),
+            y=alt.Y("Driver:N", sort="-x", title=None),
+            color=color,
+            tooltip=["Driver:N", alt.Tooltip("Probability:Q", format=".1%")],
+        )
+        .properties(height=360)
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -340,13 +367,21 @@ with tab_race:
 
     chart_df = df.head(12).copy()
     chart_df["label"] = chart_df["driver_name"] + " (" + chart_df["team"].str.slice(0, 12) + ")"
+    actual_winner = next((d for d, p in actual_finish.items() if p == 1), None) if has_actual else None
+    win_actual = {actual_winner} if actual_winner else set()
+    pod_actual = {d for d, p in actual_finish.items() if p <= 3} if has_actual else set()
     left, right = st.columns(2)
     with left:
         st.markdown("#### Win probability")
-        st.bar_chart(chart_df.set_index("label")["p_win"], height=360, horizontal=True)
+        st.altair_chart(_prob_bar_chart(chart_df.to_dict("records"), "p_win", win_actual),
+                        width="stretch")
     with right:
         st.markdown("#### Podium probability")
-        st.bar_chart(chart_df.set_index("label")["p_podium"], height=360, horizontal=True)
+        st.altair_chart(_prob_bar_chart(chart_df.to_dict("records"), "p_podium", pod_actual),
+                        width="stretch")
+    if has_actual:
+        st.caption("Orange marks the driver who actually won (left) and the three "
+                   "who actually finished on the podium (right).")
 
 with tab_grid:
     st.caption("A projection of where each driver would line up, built from one-lap "
@@ -449,16 +484,33 @@ with tab_actual:
         st.markdown("#### Predicted vs actual")
         comp = pd.DataFrame({
             "Driver": [name_of(d) for d in actual_finish],
-            "Predicted finish (E[pos])": [round(pred_epos.get(d, float("nan")), 1)
-                                          for d in actual_finish],
-            "Actual finish": [actual_finish[d] for d in actual_finish],
-        })
-        st.scatter_chart(comp, x="Predicted finish (E[pos])", y="Actual finish",
-                         height=380)
-        st.caption("Each point is a driver: the model's expected finishing position "
-                   "against where they actually finished. Points near a straight "
-                   "diagonal mean the model called it well; points low and left "
-                   "finished better than expected, high and right finished worse.")
+            "Predicted": [round(pred_epos.get(d, float("nan")), 1) for d in actual_finish],
+            "Actual": [actual_finish[d] for d in actual_finish],
+        }).dropna()
+        n = max(len(report.target.drivers), 1)
+        x_scale = alt.Scale(domain=[0.5, n + 0.5])
+        y_scale = alt.Scale(domain=[n + 0.5, 0.5])   # reversed so P1 sits at the top
+        diagonal = (
+            alt.Chart(pd.DataFrame({"x": [1, n], "y": [1, n]}))
+            .mark_line(color=_ORANGE, strokeDash=[5, 4], size=2)
+            .encode(x=alt.X("x:Q", scale=x_scale), y=alt.Y("y:Q", scale=y_scale))
+        )
+        points = (
+            alt.Chart(comp)
+            .mark_circle(size=110, color=_BLUE, opacity=0.85)
+            .encode(
+                x=alt.X("Predicted:Q", title="Predicted finish (E[pos])", scale=x_scale),
+                y=alt.Y("Actual:Q", title="Actual finish", scale=y_scale),
+                tooltip=["Driver:N", "Predicted:Q", "Actual:Q"],
+            )
+        )
+        st.altair_chart((diagonal + points).properties(height=420),
+                        width="stretch")
+        st.caption("Each blue point is a driver: the model's expected finishing "
+                   "position against where they actually finished. The orange line is "
+                   "a perfect prediction; points on it were called exactly right. "
+                   "Points above the line finished worse than predicted, points below "
+                   "finished better.")
 
 # Team development & adaptation — only meaningful alongside the AI notes, so it is
 # shown only when the AI layer actually ran.

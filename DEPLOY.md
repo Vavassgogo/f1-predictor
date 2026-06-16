@@ -1,103 +1,98 @@
 # Deploying to Streamlit Community Cloud
 
-This makes the app available worldwide at a public URL
-(`https://<your-app>.streamlit.app`) that you can share. It is free.
+This puts the app online at a public URL (`https://<your-app>.streamlit.app`) that
+anyone can open, and it's free. The shape of it is simple: push the code to
+GitHub, connect that repo to Streamlit Community Cloud, then share the link.
 
-The flow is: **push the code to GitHub → connect the repo to Streamlit Community
-Cloud → share the URL.**
+## What runs in the cloud, and what doesn't
 
----
+The statistical model and the live F1 data from Jolpica-F1 work exactly as they do
+locally, and so does the rest of the interface: the race picker, the real driver
+and team names, the team-development panel, the charts.
 
-## What runs in the cloud (and what doesn't)
-
-- ✅ **Statistical model + live F1 data** (Jolpica-F1) run normally.
-- ✅ **Race picker, names/teams, team-development, charts** all work.
-- ⚠️ **The local Ollama + Gemma 4 AI layer does NOT run on Streamlit Cloud** —
-  there is no local model server and limited RAM. The app detects this and
-  degrades to the statistical model automatically. This is expected and the app
-  remains fully functional.
-- 🔌 **Optional:** to enable the AI layer in the cloud, point it at a *hosted*
-  open-source endpoint (OpenRouter / Groq / Together) via Streamlit secrets — see
-  the last section.
+The one thing that doesn't run is the local Ollama + Gemma 4 AI layer. Streamlit's
+servers have no local model and limited memory, so the app notices it can't reach
+a model and falls back to the statistical model on its own. That's expected, and
+the app still does everything else. If you do want the AI layer in the cloud, you
+can point it at a hosted open-source model instead (Groq, OpenRouter, Together).
+That's covered at the end.
 
 ---
 
 ## Step 1 — Put the code on GitHub
 
-You need a free GitHub account (https://github.com) and git installed.
+You'll need a free GitHub account (https://github.com) and git installed. (If you
+prefer a GUI, GitHub Desktop does all of this without the command line; the steps
+are in the project notes.)
 
-From the project folder (the one containing `app.py`):
+First create an empty repository at https://github.com/new, name it something like
+`f1-predictor`, and don't tick "Add a README" since the project already has one.
+Then, from the project folder (the one with `app.py` in it):
 
 ```bash
 git init
 git add .
-git commit -m "F1 Race Predictor — initial commit"
+git commit -m "F1 Race Predictor: initial commit"
 git branch -M main
-# Create an EMPTY repo on github.com first (no README/license), then:
 git remote add origin https://github.com/<your-username>/f1-predictor.git
 git push -u origin main
 ```
 
-Notes:
-- Create the empty repo at https://github.com/new (name it e.g. `f1-predictor`).
-  Don't tick "Add a README" — the project already has one.
-- `.gitignore` already excludes `.venv/`, caches, and **secrets** — those won't
-  be uploaded.
-- If `git push` asks for credentials, use a GitHub **Personal Access Token** as
-  the password (GitHub → Settings → Developer settings → Tokens), or install the
-  GitHub CLI (`gh auth login`).
+A couple of things to know. The `.gitignore` already keeps out `.venv/`, the
+caches, and your secrets, so none of that gets uploaded. And if `git push` asks
+for a password, GitHub wants a Personal Access Token rather than your account
+password (Settings → Developer settings → Tokens), or you can sign in once with
+the GitHub CLI via `gh auth login`.
 
 ## Step 2 — Deploy on Streamlit Community Cloud
 
-1. Go to https://share.streamlit.io and sign in **with your GitHub account**.
-2. Click **"Create app"** → **"Deploy a public app from GitHub"**.
-3. Fill in:
-   - **Repository:** `<your-username>/f1-predictor`
-   - **Branch:** `main`
-   - **Main file path:** `app.py`
-4. (Optional) Under **Advanced settings**, set **Python version** to `3.11` or
-   `3.12`.
-5. Click **Deploy**. The first build installs `requirements.txt` (a couple of
-   minutes). When it finishes you get a public URL like
-   `https://f1-predictor-yourname.streamlit.app` — share that with your friends.
+1. Go to https://share.streamlit.io and sign in with your GitHub account.
+2. Click "Create app", then "Deploy a public app from GitHub".
+3. Set the repository to `<your-username>/f1-predictor`, the branch to `main`, and
+   the main file path to `app.py`.
+4. Optionally, under Advanced settings, pin the Python version to 3.11 or 3.12.
+5. Click Deploy. The first build installs everything in `requirements.txt`, which
+   takes a couple of minutes. When it's done you get a public URL like
+   `https://f1-predictor-yourname.streamlit.app`.
 
 ## Step 3 — Share
 
-Send the `*.streamlit.app` URL to anyone. No install needed on their side; it
+Send the `*.streamlit.app` link to anyone. They don't need to install anything; it
 runs in their browser.
 
 ---
 
-## Optional — enable the AI layer in the cloud
+## Optional — turning the AI layer on in the cloud
 
-Only needed if you want the news/regulation AI layer on the deployed app. You'll
-need an account with a hosted open-source model provider (most have free tiers).
+You only need this if you want the news-and-regulation AI layer on the deployed
+app. It requires an account with a hosted model provider, and most of them have a
+free tier (Groq is the easiest, no credit card).
 
-1. In Streamlit Cloud: **your app → Settings → Secrets**.
-2. Paste three lines (example for OpenRouter):
+In Streamlit Cloud, open your app's Settings and go to Secrets, then paste three
+lines. For Groq:
 
-   ```toml
-   F1_AI_BASE_URL = "https://openrouter.ai/api/v1"
-   F1_AI_MODEL    = "google/gemma-2-9b-it"
-   F1_AI_API_KEY  = "sk-or-...your key..."
-   ```
+```toml
+F1_AI_BASE_URL = "https://api.groq.com/openai/v1"
+F1_AI_MODEL    = "llama-3.3-70b-versatile"
+F1_AI_API_KEY  = "gsk_...your key..."
+```
 
-3. Save — the app restarts and the AI layer activates. See
-   `.streamlit/secrets.toml.example` for more provider examples.
-
-Keep keys in Streamlit secrets only — never commit them to GitHub.
+Save it, and the app restarts with the AI layer active. There are more provider
+examples in `.streamlit/secrets.toml.example`. Keep the key in Streamlit secrets
+and nowhere else; don't commit it to GitHub.
 
 ---
 
-## Notes and limits
+## A few practical notes
 
-- **Cold start:** the first live load fetches several seasons from Jolpica-F1 and
-  can take ~1–2 minutes; results are cached for an hour after that. To speed up
-  cold starts, lower `seasons_back` in `src/config.py` (e.g. to 3).
-- **Resources:** the free tier has limited RAM/CPU; the statistical model fits
-  comfortably. Keep Monte Carlo iterations at the default (20,000) on the free
-  tier.
-- **Updating the app:** push new commits to `main` and Streamlit Cloud
-  redeploys automatically.
-- **Custom theme:** `.streamlit/config.toml` controls the dark theme; edit it and
-  push to restyle.
+The first live load on the cloud fetches several seasons from Jolpica-F1 and can
+take a minute or two; after that it's cached for an hour. If you want faster cold
+starts, drop `seasons_back` in `src/config.py` to 3.
+
+The free tier is light on RAM and CPU, but the statistical model fits comfortably.
+Leave the Monte Carlo iterations at the default 20,000 there rather than pushing
+them higher.
+
+To update the live app, just push new commits to `main` and Streamlit Cloud
+redeploys on its own. The dark theme lives in `.streamlit/config.toml`, so edit
+that and push if you want to restyle it.

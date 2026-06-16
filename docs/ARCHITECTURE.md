@@ -2,9 +2,9 @@
 
 ## Overview
 
-The system is a thin Streamlit UI over a pure-Python prediction engine. The
-engine has no UI dependencies and is fully testable in isolation; the UI only
-loads data, calls one orchestration function, and renders the result.
+The app is a thin Streamlit UI sitting on top of a pure-Python prediction engine.
+The engine has no UI dependencies, so it can be tested on its own. The UI just
+loads data, calls one function to run the pipeline, and draws the result.
 
 ```
                          ┌──────────────────────────────┐
@@ -33,25 +33,28 @@ loads data, calls one orchestration function, and renders the result.
 
 ## Data flow
 
-1. **Load** (`data_loader.load_all`) — pull recent seasons' results and the next
-   race target from Jolpica-F1 via FastF1; on any failure, fall back to the
-   bundled sample. Output is one normalised long table carrying readable identity:
+1. Load (`data_loader.load_all`): pull recent seasons' results and the next race
+   target from Jolpica-F1 through FastF1, falling back to the bundled sample if
+   anything fails. The output is one normalised long table that keeps readable
+   identity:
    `season | round | circuit_id | driver | driver_name | constructor | position | mechanical_dnf`.
-2. **Rate** (`ratings.compute_elo`) — walk the history chronologically, produce
-   an Elo rating per driver, convert to logit units.
-3. **Engineer features** (`features.*`) — recency-weighted form (last-five
-   results retained for display), circuit affinity, constructor development
-   trend, and shrunk DNF rates for the target field.
-4. **Apply regime** (`regulations`) — down-weight pre-reset history; compute the
-   `τ` multiplier for the target season.
-5. **(Optional) augment** (`ai_layer.augment`) — bounded qualitative `Δθ` from an
-   open-source model (Ollama by default) grounded on retrieved F1 headlines, plus
-   a per-team upgrade-adaptation note.
-6. **Assemble θ** (`ratings.assemble_theta`) — combine all layers in logit units.
-7. **Simulate** (`simulator.simulate_race`) — Monte Carlo finishing orders →
+2. Rate (`ratings.compute_elo`): walk the history in order, produce an Elo rating
+   per driver, and convert it to logit units.
+3. Build features (`features.*`): recency-weighted form (the last five results are
+   kept for display), circuit affinity, the constructor development trend, the
+   qualifying / grid signal, and shrunk DNF rates for the field that's racing.
+4. Set the temperature: the regulation regime (`regulations`) down-weights
+   pre-reset history and inflates `τ`, while the track's overtaking difficulty
+   (`tracks`) and the race-day weather (`weather`) each multiply `τ` again, so the
+   grid order sticks where passing is hard and the field spreads out in the wet.
+5. Optionally augment (`ai_layer.augment`): a bounded qualitative `Δθ` from an
+   open-source model (Ollama by default), grounded on retrieved F1 headlines, plus
+   a per-team note on upgrade adaptation.
+6. Assemble θ (`ratings.assemble_theta`): combine every layer in logit units.
+7. Simulate (`simulator.simulate_race`): Monte Carlo finishing orders, then the
    outcome probabilities and the position-distribution matrix.
-8. **Render** — `app.py` displays the table, bar charts, component breakdown,
-   regime banner, and (if used) AI rationale.
+8. Render: `app.py` draws the table, the bar charts, the component breakdown, the
+   regime banner, and the AI rationale if it ran.
 
 ## Module responsibilities
 
@@ -59,9 +62,11 @@ loads data, calls one orchestration function, and renders the result.
 |--------|----------------|:-----:|
 | `config.py` | All hyperparameters and paths | yes |
 | `data_loader.py` | Ingestion + normalisation + offline fallback | I/O |
-| `features.py` | Form, circuit affinity, development, DNF rates | yes |
+| `features.py` | Form, circuit affinity, development, qualifying, DNF rates | yes |
 | `ratings.py` | Elo, Elo→logit, θ assembly | yes |
 | `regulations.py` | Regime detection, weights, τ inflation | yes |
+| `tracks.py` | Per-circuit overtaking difficulty, τ multiplier | yes |
+| `weather.py` | Open-Meteo forecast, wet-skill, weather τ multiplier | partial (network) |
 | `ai_layer.py` | Open-source AI augmentation + news retrieval | I/O |
 | `simulator.py` | Monte Carlo PL + DNF, aggregation | yes |
 | `predict.py` | Orchestration → `PredictionReport` | mixed |
@@ -72,20 +77,22 @@ isolated to `data_loader` and `ai_layer`, so the engine is testable offline.
 
 ## Design decisions
 
-- **Engine/UI separation** — `build_prediction` is the only entry point the UI
-  needs; the same function drives the backtest, guaranteeing the validated code
-  path is the deployed one.
-- **Logit units everywhere** — every strength contribution is additive in
-  log-odds, which keeps the Elo backbone, the features, and the ranking model
-  mathematically consistent.
-- **Vectorised Monte Carlo** — the whole `N×D` simulation is NumPy array
-  arithmetic (no Python loop over simulations), so 20 000 iterations over a
-  20-car field run in well under a second.
-- **Graceful degradation** — the app never hard-fails on network issues; it
-  drops to a clearly-labelled offline sample so a portfolio reviewer can always
-  run it.
-- **Caching** — FastF1's on-disk cache plus a Streamlit `@st.cache_data` layer
-  avoid repeated API calls and respect Jolpica-F1 rate limits.
+There's a clean split between the engine and the UI. `build_prediction` is the
+only entry point the UI needs, and the same function drives the backtest, so the
+code that gets validated is the code that ships.
+
+Everything works in logit units. Each strength contribution is additive in
+log-odds, which is what keeps the Elo backbone, the features, and the ranking
+model consistent with each other.
+
+The Monte Carlo is vectorised. The whole `N×D` simulation is NumPy array
+arithmetic with no Python loop over the simulations, so 20,000 iterations over a
+20-car field finish in well under a second.
+
+It also degrades gracefully: a network problem never crashes the app, it just
+drops to the clearly labelled offline sample so anyone can still run it. And both
+FastF1's on-disk cache and a Streamlit `@st.cache_data` layer cut down on repeat
+API calls and keep it within Jolpica-F1's rate limits.
 
 ## Performance and limits
 
