@@ -65,9 +65,9 @@ with st.sidebar:
     season = st.number_input(
         "Season", min_value=2018, max_value=CURRENT_SEASON_DEFAULT + 1,
         value=CURRENT_SEASON_DEFAULT, step=1,
-        help="Which season's calendar to pick a race from. The current season "
-             "includes upcoming races; past seasons let you see what the model "
-             "would have predicted for races that already happened.")
+        help="Pick which season's calendar you're choosing from. The current "
+             "season includes upcoming races; an older season lets you replay what "
+             "the model would have said going into a race that's already run.")
 
     # Load data for the chosen season (cached).
     try:
@@ -98,15 +98,15 @@ with st.sidebar:
         return f"{tick}R{r['round']} — {r['name']}"
 
     sel_round = st.selectbox("Which race?", rounds, index=default_idx, format_func=_fmt,
-                             help="✓ = already happened (predicted from prior "
-                                  "history only). → = upcoming (uses all results "
-                                  "so far).")
+                             help="✓ marks a race that already happened (predicted "
+                                  "using only the races before it). → marks an "
+                                  "upcoming one (uses every result so far).")
     sel = round_to_race[sel_round]
 
     use_ai = True
     with st.expander("Advanced (optional)", expanded=False):
-        st.caption("Defaults are calibrated and regulation-aware. Leave as-is for "
-                   "an automatic prediction.")
+        st.caption("The defaults already account for the current regulations, so "
+                   "you can leave them alone and just read off the prediction.")
         use_ai = st.toggle("Open-source AI news layer", value=True,
                            help="Uses local Gemma 4 via Ollama (auto-installed by "
                                 "the launcher) plus retrieved F1 headlines.")
@@ -147,26 +147,26 @@ if not offline and not results.empty:
     if latest_loaded < int(season):
         with st.container(border=True):
             st.warning(
-                f"**No {int(season)} results have loaded**, so this prediction "
-                f"uses the **{latest_loaded}** grid and form. If {int(season)} "
-                "races have already happened, the data source may be rate-limiting "
-                "the cold fetch or lagging behind. Click **Refresh data** in the "
-                "sidebar to retry (it re-fetches the current season first).")
+                f"No {int(season)} results came through, so this prediction falls "
+                f"back to the {latest_loaded} grid and form. If {int(season)} races "
+                "have already run, Jolpica is most likely lagging or throttling that "
+                "first large fetch. Use Refresh data in the sidebar to try again; it "
+                "loads the current season first.")
 
 if offline:
     with st.container(border=True):
-        st.warning("**Running on the offline sample (real 2026 grid, synthetic "
-                   "results).** Live results from Jolpica-F1 could not be loaded, "
-                   "so drivers/teams are the real line-up but the finishing data "
-                   "is generated, not historical.")
+        st.warning("This is the offline sample. The drivers and teams are the real "
+                   "2026 line-up, but the finishing data is made up, so the numbers "
+                   "here only show that the pipeline runs end to end. Live data from "
+                   "Jolpica-F1 didn't load this time.")
         st.caption(f"Reason live data was unavailable: `{reason}`")
         st.markdown(
-            "**How to get live data:** ensure you have internet access and that "
-            "`api.jolpi.ca` is reachable (no VPN/firewall blocking it), then press "
-            "the button below. First live load fetches several seasons and can take "
-            "a minute. If it keeps failing, the most common causes are a blocked "
-            "network, a temporary Jolpica outage, or a stale cache "
-            "(delete the `.fastf1_cache` folder).")
+            "To switch to live data, check that you're online and that nothing "
+            "(a VPN, firewall, or proxy) is blocking `api.jolpi.ca`, then press the "
+            "button below. The first live load pulls a few seasons and takes about a "
+            "minute. If it keeps falling back, it's usually a blocked network, a "
+            "brief Jolpica outage, or a stale cache; deleting the `.fastf1_cache` "
+            "folder clears the last one.")
         if st.button("🔄 Retry live data"):
             st.cache_data.clear()
             st.rerun()
@@ -200,10 +200,10 @@ c3.metric("Simulations", f"{report.sim.n_sims:,}")
 
 if report.regime.is_reset_year:
     st.info(f"⚠️ **{report.target.season} is a regulation reset year** "
-            "(new power unit + active aerodynamics). Prior-season form is "
-            f"down-weighted and race randomness inflated (τ = {report.tau_used:.2f}, "
-            f"×{report.regime.tau_multiplier:.2f}). Treat early-season predictions "
-            "as high-variance.")
+            "(new power unit and active aerodynamics). The model leans less on "
+            f"last season's form and adds more randomness (τ = {report.tau_used:.2f}, "
+            f"×{report.regime.tau_multiplier:.2f}), so anything this early in the "
+            "season is a rough guess.")
 
 # Prediction table
 df = pd.DataFrame(report.table)
@@ -234,9 +234,10 @@ with right:
 
 # Team development & adaptation
 st.markdown("#### Team development & upgrade adaptation")
-st.caption("‘Dev trend’ is measured from history: how a team’s finishing "
-           "positions move from the start to the end of a season (＋ = develops "
-           "well / adapts to upgrades). AI note is qualitative if a model is active.")
+st.caption("'Dev trend' comes from the history: whether a team's finishing "
+           "positions improve from the first third of a season to the last "
+           "(＋ means they develop the car well). When a model is running, the AI "
+           "note adds a short qualitative read.")
 team_rows = {}
 for d in report.target.drivers:
     team = report.target.team_of(d)
@@ -277,30 +278,36 @@ elif use_ai and not report.ai.enabled:
     with st.expander("Why is the AI layer inactive?"):
         st.write(report.ai.status)
         st.markdown(
-            "The AI layer needs an open-source model endpoint.\n\n"
-            "- **Running locally:** the one-click launcher installs **Ollama** and "
-            "pulls **Gemma 4** automatically. To do it by hand: install Ollama "
-            "(`https://ollama.com`), run `ollama pull gemma4:e4b`, then re-run.\n"
-            "- **On a deployed/shared instance** (e.g. Streamlit Cloud), a local "
-            "model can't run; the app owner can point it at a hosted open-source "
-            "endpoint by setting `F1_AI_BASE_URL`, `F1_AI_MODEL` and "
-            "`F1_AI_API_KEY` (in Streamlit secrets). Otherwise the statistical "
-            "model is used, which is fully functional on its own.")
+            "The AI layer needs an open-source model to talk to.\n\n"
+            "Running locally, the launcher handles this for you: it installs Ollama "
+            "and pulls Gemma 4. To set it up by hand, install Ollama from "
+            "`https://ollama.com`, run `ollama pull gemma4:e4b`, then start the app "
+            "again.\n\n"
+            "On a shared deployment like Streamlit Cloud there's no local model to "
+            "run, so the owner has to point it at a hosted open-source endpoint "
+            "through the `F1_AI_BASE_URL`, `F1_AI_MODEL`, and `F1_AI_API_KEY` "
+            "secrets. Without that, the app just runs the statistical model, which "
+            "is what produces the table above anyway.")
 
 with st.expander("How this works (methodology summary)"):
     st.markdown(
-        "- **Ratings** — a multiplayer Elo backbone captures combined driver+car "
-        "strength, updated race-by-race from Jolpica-F1 results.\n"
-        "- **Features** — recency-weighted form (last results explicit in the "
-        "table), circuit affinity, **team development trend**, and Beta-Binomial "
-        "shrunk reliability (DNF) rates.\n"
-        "- **Regulations** — reset years (2014/2017/2022/2026) down-weight prior "
-        "form and inflate race randomness automatically.\n"
-        "- **Simulator** — a Monte Carlo over a Plackett-Luce ranking model "
-        "(Gumbel-max sampling) plus an independent DNF layer.\n"
-        "- **AI layer** — **Gemma 4** (open-weight) run locally via Ollama, "
-        "grounded on retrieved F1 headlines; bounded ±"
-        f"{config.DEFAULT.ai_max_adjustment} logits per driver.\n\n"
-        "Full derivation, citations and backtest: `docs/METHODOLOGY.md`.")
+        "The prediction is built from a few layers stacked on top of each other. "
+        "A multiplayer Elo rating tracks how strong each driver-and-car pairing is, "
+        "updated race by race from Jolpica-F1 results. Around that sit a handful of "
+        "features: recent form (the last few finishes, which you can read straight "
+        "off the table), how well a driver tends to go at this particular circuit, "
+        "each team's development trend over the season, and a shrunk estimate of how "
+        "often the car actually breaks down.\n\n"
+        "Reset years (2014, 2017, 2022, 2026) get special treatment, since the "
+        "order tends to reshuffle: the model leans less on old form and adds more "
+        "randomness. To turn all of that into probabilities, the simulator runs "
+        "thousands of races, sampling finishing orders from a Plackett-Luce model "
+        "with a separate layer for retirements.\n\n"
+        "There's also an optional AI layer (Gemma 4, run locally) that reads recent "
+        "F1 headlines and nudges each driver by at most "
+        f"±{config.DEFAULT.ai_max_adjustment} in the rating, so news can inform a "
+        "prediction without ever taking it over.\n\n"
+        "The full derivation, references, and backtest are in "
+        "`docs/METHODOLOGY.md`.")
 
 st.caption("Data: Jolpica-F1 (successor to Ergast). Forecasts are probabilistic.")
