@@ -214,6 +214,22 @@ with st.spinner("Running prediction…"):
                               results=history, target=target, offline=offline,
                               forecast=forecast)
 
+# Actual results for the selected race, if it has been run (used to compare the
+# model against reality). Finishing position and grid are pre/post-race facts in
+# the results table; an upcoming race simply has no rows here.
+_actual_rows = results[(results["season"] == int(season)) &
+                       (results["round"] == sel["round"])]
+has_actual = sel["completed"] and not _actual_rows.empty
+actual_finish, actual_grid, actual_dnf = {}, {}, {}
+if has_actual:
+    for _, r in _actual_rows.iterrows():
+        d = str(r["driver"])
+        if pd.notna(r["position"]):
+            actual_finish[d] = int(r["position"])
+        if "grid" in _actual_rows.columns and pd.notna(r["grid"]) and int(r["grid"]) > 0:
+            actual_grid[d] = int(r["grid"])
+        actual_dnf[d] = int(r["dnf"]) if "dnf" in _actual_rows.columns and pd.notna(r.get("dnf")) else 0
+
 # AI status badge (sidebar)
 with st.sidebar:
     if report.ai.enabled:
@@ -283,21 +299,27 @@ elif use_weather and not offline and wx is None:
                "model is treating it as dry.")
 
 # Prediction table
-tab_race, tab_grid, tab_sprint = st.tabs(
-    ["Race result", "Starting grid", "Sprint race"])
+tab_race, tab_grid, tab_sprint, tab_actual = st.tabs(
+    ["Race result", "Starting grid", "Sprint race", "Actual result"])
 
 with tab_race:
     df = pd.DataFrame(report.table)
-    df_display = df.assign(
+    base = df.assign(
         Driver=df["driver_name"], Team=df["team"],
         Recent=df["recent"].map(_recent_str),
         Win=df["p_win"].map(_pct), Podium=df["p_podium"].map(_pct),
         Points=df["p_points"].map(_pct), DNF=df["p_dnf"].map(_pct),
         **{"E[pos]": df["exp_position"].round(1)},
-    ).rename(columns={"rank": "#"})[
-        ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points", "DNF", "E[pos]"]]
+    ).rename(columns={"rank": "#"})
+    race_cols = ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points", "DNF", "E[pos]"]
+    if has_actual:
+        base["Actual"] = df["driver"].map(
+            lambda d: actual_finish.get(d, "—")).astype("object")
+        race_cols.append("Actual")
+    df_display = base[race_cols]
     st.caption("Win / Podium / Points / DNF are probabilities over the full race. "
-               "‘Recent’ = last five finishing positions, most recent first.")
+               "‘Recent’ = last five finishing positions, most recent first."
+               + (" ‘Actual’ = where the driver actually finished." if has_actual else ""))
     st.dataframe(df_display, hide_index=True, width="stretch",
                  height=min(38 * len(df) + 38, 820))
 
@@ -332,14 +354,19 @@ with tab_grid:
                "the actual grid, so it is a genuine qualifying forecast rather than a "
                "read-back.")
     gdf = pd.DataFrame(report.grid_table)
-    g_display = gdf.assign(
+    g_base = gdf.assign(
         Driver=gdf["driver_name"], Team=gdf["team"],
         Pole=gdf["pole"].map(_pct),
         **{"Front row": gdf["front_row"].map(_pct),
            "Top 10 (Q3)": gdf["top10"].map(_pct),
            "E[grid]": gdf["exp_position"].round(1)},
-    ).rename(columns={"rank": "#"})[
-        ["#", "Driver", "Team", "Pole", "Front row", "Top 10 (Q3)", "E[grid]"]]
+    ).rename(columns={"rank": "#"})
+    grid_cols = ["#", "Driver", "Team", "Pole", "Front row", "Top 10 (Q3)", "E[grid]"]
+    if has_actual and actual_grid:
+        g_base["Actual grid"] = gdf["driver"].map(
+            lambda d: actual_grid.get(d, "—")).astype("object")
+        grid_cols.append("Actual grid")
+    g_display = g_base[grid_cols]
     st.dataframe(g_display, hide_index=True, width="stretch",
                  height=min(38 * len(gdf) + 38, 820))
     gc = gdf.head(12).copy()
@@ -368,6 +395,70 @@ with tab_sprint:
     sc["label"] = sc["driver_name"] + " (" + sc["team"].str.slice(0, 12) + ")"
     st.markdown("#### Sprint win probability")
     st.bar_chart(sc.set_index("label")["win"], height=360, horizontal=True)
+
+with tab_actual:
+    if not has_actual:
+        st.info("This race hasn't been run yet, so there are no actual results to "
+                "compare against. Pick a completed race (marked with a tick in the "
+                "sidebar) to see how the model did.")
+    else:
+        name_of = report.target.name_of
+        team_of = report.target.team_of
+        pred_win = {r["driver"]: r["p_win"] for r in report.table}
+        pred_epos = {r["driver"]: r["exp_position"] for r in report.table}
+
+        # Accuracy snapshot
+        actual_winner = next((d for d, p in actual_finish.items() if p == 1), None)
+        pred_winner = report.table[0]["driver"]
+        actual_top3 = {d for d, p in actual_finish.items() if p <= 3}
+        pred_top3 = {r["driver"] for r in sorted(
+            report.table, key=lambda r: -r["p_podium"])[:3]}
+        podium_hits = len(actual_top3 & pred_top3)
+        actual_pole = next((d for d, g in actual_grid.items() if g == 1), None)
+        pred_pole = report.grid_table[0]["driver"] if report.grid_table else None
+        brier = sum((pred_win.get(d, 0.0) - (1.0 if d == actual_winner else 0.0)) ** 2
+                    for d in report.target.drivers)
+
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Predicted winner hit", "Yes" if pred_winner == actual_winner else "No")
+        if actual_winner is not None:
+            m2.metric("Actual winner", name_of(actual_winner),
+                      f"model gave {_pct(pred_win.get(actual_winner, 0.0))} to win")
+        m3.metric("Podium hits", f"{podium_hits} / 3")
+        if actual_pole is not None and pred_pole is not None:
+            m4.metric("Pole hit", "Yes" if pred_pole == actual_pole else "No")
+        st.caption(f"Single-race Brier score for the win outcome: {brier:.3f} "
+                   "(lower is better; 0 = certainty on the right winner).")
+
+        # Official classification
+        st.markdown("#### Actual classification")
+        rows = []
+        for d, fin in sorted(actual_finish.items(), key=lambda kv: kv[1]):
+            g = actual_grid.get(d)
+            rows.append({
+                "Pos": fin, "Driver": name_of(d), "Team": team_of(d),
+                "Grid": g if g is not None else "—",
+                "+/−": (g - fin) if g is not None else "—",
+                "Status": "DNF" if actual_dnf.get(d) else "Finished",
+            })
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
+                     height=min(38 * len(rows) + 38, 820))
+        st.caption("‘+/−’ = places gained from grid to finish (positive = moved up).")
+
+        # Predicted vs actual graph
+        st.markdown("#### Predicted vs actual")
+        comp = pd.DataFrame({
+            "Driver": [name_of(d) for d in actual_finish],
+            "Predicted finish (E[pos])": [round(pred_epos.get(d, float("nan")), 1)
+                                          for d in actual_finish],
+            "Actual finish": [actual_finish[d] for d in actual_finish],
+        })
+        st.scatter_chart(comp, x="Predicted finish (E[pos])", y="Actual finish",
+                         height=380)
+        st.caption("Each point is a driver: the model's expected finishing position "
+                   "against where they actually finished. Points near a straight "
+                   "diagonal mean the model called it well; points low and left "
+                   "finished better than expected, high and right finished worse.")
 
 # Team development & adaptation — only meaningful alongside the AI notes, so it is
 # shown only when the AI layer actually ran.

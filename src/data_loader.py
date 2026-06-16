@@ -469,9 +469,18 @@ def target_for_round(results: pd.DataFrame, season: int, rnd: int,
     """
     history = filter_history(results, season, rnd)
     names, teams = _name_team_maps(results)
+    same = results[(results["season"] == season) & (results["round"] == rnd)]
 
-    # Field = drivers in the latest race strictly before the target.
-    if not history.empty:
+    # Field: prefer the drivers who actually took part in THIS race (the target
+    # round's own rows). That is the correct entry list -- it includes this
+    # season's rookies and excludes drivers who have left -- and it is the only
+    # thing that gets round 1 right, where the previous race is last season's
+    # finale with a different line-up. The participant list is a pre-race fact, so
+    # using it does not leak the result. For an upcoming race whose rows do not
+    # exist yet, fall back to the most recent race before the target.
+    if not same.empty:
+        field = same["driver"].astype(str).tolist()
+    elif not history.empty:
         last_season = int(history["season"].max())
         last_rounds = history[history["season"] == last_season]
         last_round = int(last_rounds["round"].max())
@@ -481,7 +490,6 @@ def target_for_round(results: pd.DataFrame, season: int, rnd: int,
 
     # Circuit: prefer an explicit value, else the round's own circuit if present.
     if circuit_id is None:
-        same = results[(results["season"] == season) & (results["round"] == rnd)]
         circuit_id = str(same["circuit_id"].iloc[0]) if not same.empty else (
             str(history["circuit_id"].iloc[-1]) if not history.empty else f"r{rnd}")
 
@@ -492,7 +500,6 @@ def target_for_round(results: pd.DataFrame, season: int, rnd: int,
     # one whose qualifying has already been recorded). Grid is a pre-race input set
     # by qualifying, so using it does not leak the result we are predicting.
     grid_map: dict = {}
-    same = results[(results["season"] == season) & (results["round"] == rnd)]
     if not same.empty and "grid" in same.columns:
         for d, g in zip(same["driver"].astype(str), same["grid"]):
             try:
