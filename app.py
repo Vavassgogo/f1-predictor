@@ -115,17 +115,19 @@ with st.sidebar:
                                   "upcoming one (uses every result so far).")
     sel = round_to_race[sel_round]
 
-    use_ai = True
+    # Prominent on/off switches (the heavier tuning stays in Advanced below).
+    use_ai = st.toggle(
+        "AI news layer", value=True,
+        help="Open-source Gemma 4 via Ollama (auto-installed by the launcher) plus "
+             "retrieved F1 headlines. Off = pure statistical model.")
+    use_weather = st.toggle(
+        "Weather", value=True,
+        help="Pulls the race-day forecast (Open-Meteo, no API key) so rain can widen "
+             "the field and reward wet-weather drivers.")
+
     with st.expander("Advanced (optional)", expanded=False):
         st.caption("The defaults already account for the current regulations, so "
                    "you can leave them alone and just read off the prediction.")
-        use_ai = st.toggle("Open-source AI news layer", value=True,
-                           help="Uses local Gemma 4 via Ollama (auto-installed by "
-                                "the launcher) plus retrieved F1 headlines.")
-        use_weather = st.toggle("Weather (Open-Meteo forecast)", value=True,
-                                help="Pulls the race-day forecast (no API key) and "
-                                     "lets rain widen the field and reward "
-                                     "wet-weather drivers.")
         cfg.tau = st.slider("Race randomness τ (base)", 0.6, 2.5, config.DEFAULT.tau, 0.05)
         cfg.w_form = st.slider("Recent-form weight", 0.0, 1.0, config.DEFAULT.w_form, 0.05)
         cfg.w_track = st.slider("Circuit-affinity weight", 0.0, 1.0, config.DEFAULT.w_track, 0.05)
