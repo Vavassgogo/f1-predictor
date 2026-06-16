@@ -283,48 +283,110 @@ elif use_weather and not offline and wx is None:
                "model is treating it as dry.")
 
 # Prediction table
-df = pd.DataFrame(report.table)
-df_display = df.assign(
-    Driver=df["driver_name"], Team=df["team"],
-    Recent=df["recent"].map(_recent_str),
-    Win=df["p_win"].map(_pct), Podium=df["p_podium"].map(_pct),
-    Points=df["p_points"].map(_pct), DNF=df["p_dnf"].map(_pct),
-    **{"E[pos]": df["exp_position"].round(1)},
-).rename(columns={"rank": "#"})[
-    ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points", "DNF", "E[pos]"]]
+tab_race, tab_grid, tab_sprint = st.tabs(
+    ["Race result", "Starting grid", "Sprint race"])
 
-st.markdown("#### Predicted outcome probabilities")
-st.caption("‘Recent’ = last five finishing positions, most recent first.")
-st.dataframe(df_display, hide_index=True, width="stretch",
-             height=min(38 * len(df) + 38, 820))
+with tab_race:
+    df = pd.DataFrame(report.table)
+    df_display = df.assign(
+        Driver=df["driver_name"], Team=df["team"],
+        Recent=df["recent"].map(_recent_str),
+        Win=df["p_win"].map(_pct), Podium=df["p_podium"].map(_pct),
+        Points=df["p_points"].map(_pct), DNF=df["p_dnf"].map(_pct),
+        **{"E[pos]": df["exp_position"].round(1)},
+    ).rename(columns={"rank": "#"})[
+        ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points", "DNF", "E[pos]"]]
+    st.caption("Win / Podium / Points / DNF are probabilities over the full race. "
+               "‘Recent’ = last five finishing positions, most recent first.")
+    st.dataframe(df_display, hide_index=True, width="stretch",
+                 height=min(38 * len(df) + 38, 820))
 
-# Charts labelled by driver name
-chart_df = df.head(12).copy()
-chart_df["label"] = chart_df["driver_name"] + " (" + chart_df["team"].str.slice(0, 12) + ")"
-left, right = st.columns(2)
-with left:
-    st.markdown("#### Win probability")
-    st.bar_chart(chart_df.set_index("label")["p_win"], height=360, horizontal=True)
-with right:
-    st.markdown("#### Podium probability")
-    st.bar_chart(chart_df.set_index("label")["p_podium"], height=360, horizontal=True)
+    with st.expander("What does the DNF probability mean?"):
+        st.markdown(
+            "DNF stands for **Did Not Finish**. The percentage is the model's "
+            "estimate of the chance a driver retires before the end of the race "
+            "for any reason: a mechanical failure, a crash, or a collision.\n\n"
+            "It comes from how often that driver has failed to finish in their "
+            "recent races, pulled toward a typical baseline (around one in ten) so "
+            "that one unlucky race doesn't swing the number too far. A driver with "
+            "a clean recent record sits near that baseline; a string of retirements "
+            "pushes it up.\n\n"
+            "It is separate from where a driver finishes. A high DNF chance lowers "
+            "their win and points chances (they have to finish to score), but the "
+            "two answer different questions: *will they finish* versus *how far up "
+            "if they do*.")
 
-# Team development & adaptation
-st.markdown("#### Team development & upgrade adaptation")
-st.caption("'Dev trend' comes from the history: whether a team's finishing "
-           "positions improve from the first third of a season to the last "
-           "(＋ means they develop the car well). When a model is running, the AI "
-           "note adds a short qualitative read.")
-team_rows = {}
-for d in report.target.drivers:
-    team = report.target.team_of(d)
-    if team and team not in team_rows:
-        team_rows[team] = report.components["dev_z"].get(d, 0.0)
-tdf = pd.DataFrame(
-    [{"Team": t, "Dev trend": round(v, 2),
-      "AI note": report.ai.team_adaptation.get(t, "")} for t, v in team_rows.items()]
-).sort_values("Dev trend", ascending=False)
-st.dataframe(tdf, hide_index=True, width="stretch")
+    chart_df = df.head(12).copy()
+    chart_df["label"] = chart_df["driver_name"] + " (" + chart_df["team"].str.slice(0, 12) + ")"
+    left, right = st.columns(2)
+    with left:
+        st.markdown("#### Win probability")
+        st.bar_chart(chart_df.set_index("label")["p_win"], height=360, horizontal=True)
+    with right:
+        st.markdown("#### Podium probability")
+        st.bar_chart(chart_df.set_index("label")["p_podium"], height=360, horizontal=True)
+
+with tab_grid:
+    st.caption("A projection of where each driver would line up, built from one-lap "
+               "pace (Elo, recent form, and recent qualifying pace). It does not use "
+               "the actual grid, so it is a genuine qualifying forecast rather than a "
+               "read-back.")
+    gdf = pd.DataFrame(report.grid_table)
+    g_display = gdf.assign(
+        Driver=gdf["driver_name"], Team=gdf["team"],
+        Pole=gdf["pole"].map(_pct),
+        **{"Front row": gdf["front_row"].map(_pct),
+           "Top 10 (Q3)": gdf["top10"].map(_pct),
+           "E[grid]": gdf["exp_position"].round(1)},
+    ).rename(columns={"rank": "#"})[
+        ["#", "Driver", "Team", "Pole", "Front row", "Top 10 (Q3)", "E[grid]"]]
+    st.dataframe(g_display, hide_index=True, width="stretch",
+                 height=min(38 * len(gdf) + 38, 820))
+    gc = gdf.head(12).copy()
+    gc["label"] = gc["driver_name"] + " (" + gc["team"].str.slice(0, 12) + ")"
+    st.markdown("#### Pole probability")
+    st.bar_chart(gc.set_index("label")["pole"], height=360, horizontal=True)
+
+with tab_sprint:
+    st.caption("A sprint is roughly a third of race distance, so the starting order "
+               "sticks more and fewer cars retire. Points pay to the top 8. This is a "
+               "projection of the sprint format applied to this round; real sprints "
+               "run at only a handful of rounds each season.")
+    sdf = pd.DataFrame(report.sprint_table)
+    s_display = sdf.assign(
+        Driver=sdf["driver_name"], Team=sdf["team"],
+        Recent=sdf["recent"].map(_recent_str),
+        Win=sdf["win"].map(_pct), Podium=sdf["podium"].map(_pct),
+        DNF=sdf["p_dnf"].map(_pct),
+        **{"Points (top 8)": sdf["points"].map(_pct),
+           "E[pos]": sdf["exp_position"].round(1)},
+    ).rename(columns={"rank": "#"})[
+        ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points (top 8)", "DNF", "E[pos]"]]
+    st.dataframe(s_display, hide_index=True, width="stretch",
+                 height=min(38 * len(sdf) + 38, 820))
+    sc = sdf.head(12).copy()
+    sc["label"] = sc["driver_name"] + " (" + sc["team"].str.slice(0, 12) + ")"
+    st.markdown("#### Sprint win probability")
+    st.bar_chart(sc.set_index("label")["win"], height=360, horizontal=True)
+
+# Team development & adaptation — only meaningful alongside the AI notes, so it is
+# shown only when the AI layer actually ran.
+if report.ai.enabled:
+    st.markdown("#### Team development & upgrade adaptation")
+    st.caption("'Dev trend' comes from the history: whether a team's finishing "
+               "positions improve from the first third of a season to the last "
+               "(＋ means they develop the car well). The AI note adds a short "
+               "qualitative read.")
+    team_rows = {}
+    for d in report.target.drivers:
+        team = report.target.team_of(d)
+        if team and team not in team_rows:
+            team_rows[team] = report.components["dev_z"].get(d, 0.0)
+    tdf = pd.DataFrame(
+        [{"Team": t, "Dev trend": round(v, 2),
+          "AI note": report.ai.team_adaptation.get(t, "")} for t, v in team_rows.items()]
+    ).sort_values("Dev trend", ascending=False)
+    st.dataframe(tdf, hide_index=True, width="stretch")
 
 # Transparency
 with st.expander("Model component breakdown (per driver)"):
@@ -404,6 +466,29 @@ with st.expander("How this works (methodology summary)"):
         f"±{config.DEFAULT.ai_max_adjustment} in the rating, so news can inform a "
         "prediction without ever taking it over.\n\n"
         "The full derivation, references, and backtest are in "
+        "`docs/METHODOLOGY.md`.")
+
+with st.expander("Acknowledgements & sources"):
+    st.markdown(
+        "This project stands on a lot of freely shared work. With thanks to:\n\n"
+        "**Inspiration**\n"
+        "- Apex Data — *Building a Machine Learning Model to Predict Formula 1 Race "
+        "Winners*, which framed qualifying performance and race conditions as the "
+        "core inputs.\n"
+        "- Mariana Antaya — *Let's build a Machine Learning Model to Predict the "
+        "Winner of the F1 Monaco Grand Prix*, for the track-specific angle.\n\n"
+        "**Data**\n"
+        "- Jolpica-F1, the community-run successor to the Ergast API, for all the "
+        "historical results and schedules.\n"
+        "- Open-Meteo, for the free, no-key weather forecasts and archive.\n\n"
+        "**Libraries**\n"
+        "- FastF1 by theOehrly, the access layer for F1 timing and results.\n"
+        "- Streamlit, pandas, and NumPy, which the app and model are built on.\n\n"
+        "**Methods and papers**\n"
+        "- Luce (1959) and Plackett (1975) for the ranking model; Elo (1978) for the "
+        "rating system; Gumbel-max sampling as set out by Maddison, Tarlow and Minka "
+        "(2014); and Box (1979) on useful-but-wrong models.\n\n"
+        "Full citations and licensing are in `docs/DATA_SOURCES.md` and "
         "`docs/METHODOLOGY.md`.")
 
 st.caption("Data: Jolpica-F1 (successor to Ergast). Forecasts are probabilistic.")

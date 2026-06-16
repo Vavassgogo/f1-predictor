@@ -191,7 +191,20 @@ def test_forecast_unavailable_without_network():
     assert weather.race_weather_forecast("monaco", "not-a-date").available is False
 
 
-def test_grid_column_detected_across_schemas():
+def test_grid_and_sprint_projections():
+    from src import data_loader, predict
+    res, tgt = data_loader.load_sample()
+    rep = predict.build_prediction(2026, results=res, target=tgt, offline=True, seed=1)
+    assert len(rep.grid_table) == len(tgt.drivers)
+    assert len(rep.sprint_table) == len(tgt.drivers)
+    # Exactly one pole-sitter / one winner per simulation, so probabilities sum ~1.
+    assert abs(sum(r["pole"] for r in rep.grid_table) - 1.0) < 0.02
+    assert abs(sum(r["win"] for r in rep.sprint_table) - 1.0) < 0.02
+    # Nested top-N probabilities are monotonic and bounded.
+    for r in rep.grid_table:
+        assert 0.0 <= r["pole"] <= r["front_row"] <= r["top10"] <= 1.0
+    for r in rep.sprint_table:
+        assert 0.0 <= r["win"] <= r["podium"] <= r["points"] <= 1.0
     from src import data_loader as dl
     base = pd.DataFrame({
         "driverId": ["leclerc", "norris", "verstappen"],

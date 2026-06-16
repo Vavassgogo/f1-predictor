@@ -32,6 +32,36 @@ class PredictionReport:
     track: tracks.TrackEffect | None = None
     weather: weather.WeatherForecast | None = None
     wet_prob: float = 0.0
+    grid_table: list[dict] = field(default_factory=list)
+    sprint_table: list[dict] = field(default_factory=list)
+
+
+def _project_table(sim, drivers, target, recent, cols, sort_key, with_dnf=False):
+    """
+    Build a per-driver probability table from a simulation's position matrix.
+
+    `cols` is a list of (name, top_n): the probability a driver finishes in the
+    top `top_n` positions (e.g. pole = top 1, podium = top 3). Rows carry readable
+    identity, expected position, and recent results.
+    """
+    mat = sim.position_matrix          # (D, D): P(driver i at position j+1)
+    rows = []
+    for i, d in enumerate(drivers):
+        row = {
+            "rank": 0, "driver": d,
+            "driver_name": target.name_of(d), "team": target.team_of(d),
+            "recent": recent.get(d, []),
+            "exp_position": float(sim.expected_position[i]),
+        }
+        for name, n in cols:
+            row[name] = float(mat[i, :n].sum())
+        if with_dnf:
+            row["p_dnf"] = float(sim.p_dnf[i])
+        rows.append(row)
+    rows.sort(key=lambda r: -r[sort_key])
+    for rank, row in enumerate(rows, 1):
+        row["rank"] = rank
+    return rows
 
 
 def build_prediction(
@@ -124,6 +154,32 @@ def build_prediction(
         row["team"] = target.team_of(d)
         row["recent"] = recent.get(d, [])
 
+    # ---- Starting-grid (qualifying) projection ----------------------------
+    # Predict the grid from one-lap pace, NOT the actual grid (that would be
+    # circular). Heavy weight on recent qualifying pace, plus Elo, form, track.
+    quali_pace_z, _ = features.qualifying_strength(
+        results, drivers, target_grid=None, window=cfg.quali_window)
+    theta_grid = ratings.assemble_theta(
+        drivers, elo, form_z=form_z, track_z=track_z, quali_z=quali_pace_z,
+        w_form=cfg.w_form, w_track=cfg.w_track, w_quali=cfg.grid_w_quali)
+    sim_grid = simulator.simulate_race(
+        drivers, theta_grid, np.full(len(drivers), cfg.grid_dnf),
+        tau=cfg.grid_tau, n_sims=cfg.n_sims, seed=seed)
+    grid_table = _project_table(
+        sim_grid, drivers, target, recent,
+        cols=[("pole", 1), ("front_row", 2), ("top10", 10)], sort_key="pole")
+
+    # ---- Sprint projection -----------------------------------------------
+    # Same strengths as the race, but a third of the distance: the grid sticks
+    # more (lower temperature) and fewer cars retire.
+    sim_sprint = simulator.simulate_race(
+        drivers, theta, p_dnf * cfg.sprint_dnf_factor,
+        tau=tau * cfg.sprint_tau_factor, n_sims=cfg.n_sims, seed=seed)
+    sprint_table = _project_table(
+        sim_sprint, drivers, target, recent,
+        cols=[("win", 1), ("podium", 3), ("points", 8)], sort_key="win",
+        with_dnf=True)
+
     components = {
         "elo": {d: round(elo.get(d, cfg.elo_base), 1) for d in drivers},
         "form_z": {d: round(form_z.get(d, 0.0), 3) for d in drivers},
@@ -140,4 +196,5 @@ def build_prediction(
         target=target, table=table, sim=sim, regime=regime,
         tau_used=tau, ai=ai, offline=offline, components=components,
         quali_source=quali_source, track=track, weather=wx, wet_prob=wet_prob,
+        grid_table=grid_table, sprint_table=sprint_table,
     )

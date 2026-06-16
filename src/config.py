@@ -62,6 +62,18 @@ class ModelConfig:
     tau: float = 1.30                     # base temperature
     n_sims: int = 20_000
 
+    # Starting-grid (qualifying) projection: predicts the grid from one-lap pace
+    # (Elo + form + recent qualifying pace), not the actual grid. Lower temperature
+    # because qualifying is more deterministic than a race, and near-zero DNF.
+    grid_w_quali: float = 0.70            # qualifying-pace weight for the grid model
+    grid_tau: float = 0.85
+    grid_dnf: float = 0.01
+
+    # Sprint projection: a third-distance race, so the grid sticks more (lower tau)
+    # and there are fewer retirements than a full grand prix.
+    sprint_tau_factor: float = 0.82
+    sprint_dnf_factor: float = 0.55
+
     # History depth used to build ratings
     seasons_back: int = 4
 
