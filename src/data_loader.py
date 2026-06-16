@@ -19,6 +19,7 @@ No API key is required for Jolpica-F1.
 from __future__ import annotations
 
 import datetime as dt
+import time
 from dataclasses import dataclass
 
 import pandas as pd
@@ -142,23 +143,41 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
                 "constructor", "position", "mechanical_dnf"]]
 
 
+def _results_with_retry(ergast, season: int, rnd: int, retries: int = 4):
+    """Fetch one race's results, retrying with backoff on transient failures
+    (e.g. Jolpica rate limiting), which otherwise silently drop the round."""
+    for attempt in range(retries):
+        try:
+            resp = ergast.get_race_results(season=season, round=rnd)
+            return resp.content[0] if resp.content else None
+        except Exception:
+            if attempt < retries - 1:
+                time.sleep(0.8 * (attempt + 1))  # 0.8s, 1.6s, 2.4s backoff
+    return None
+
+
 def load_results(seasons: list[int]) -> pd.DataFrame:
-    """Pull race results for the given seasons from Jolpica-F1 via FastF1."""
+    """Pull race results for the given seasons from Jolpica-F1 via FastF1.
+
+    Seasons are fetched newest-first so that, if the data source rate-limits the
+    large cold-start request, it is the OLDER seasons that get dropped rather
+    than the current one (whose grid and form drive the prediction).
+    """
     ergast = _ergast()
     frames = []
-    for season in seasons:
-        schedule = ergast.get_race_schedule(season)
+    for season in sorted(seasons, reverse=True):
+        try:
+            schedule = ergast.get_race_schedule(season)
+        except Exception:
+            continue
         for _, row in schedule.iterrows():
             rnd = int(row["round"])
-            circuit_id = str(row.get("circuitId", row.get("circuitId", f"r{rnd}")))
-            try:
-                resp = ergast.get_race_results(season=season, round=rnd)
-                content = resp.content[0] if resp.content else None
-            except Exception:
-                content = None
+            circuit_id = str(row.get("circuitId", f"r{rnd}"))
+            content = _results_with_retry(ergast, season, rnd)
             if content is None or len(content) == 0:
                 continue
             frames.append(_normalise_results(content, season, rnd, circuit_id))
+            time.sleep(0.15)  # stay under Jolpica's burst rate limit
     if not frames:
         raise RuntimeError("no results returned from data source")
     return pd.concat(frames, ignore_index=True)

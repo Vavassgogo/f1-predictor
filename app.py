@@ -124,6 +124,10 @@ with st.sidebar:
         st.warning("Offline — 2026 grid sample")
     else:
         st.success(f"Live · Jolpica-F1 · {len(results)} results")
+    if st.button("🔄 Refresh data", help="Re-fetch the latest results from "
+                 "Jolpica-F1 (clears the cache)."):
+        st.cache_data.clear()
+        st.rerun()
 
 # --------------------------------------------------------------------------- #
 # Build the prediction for the SELECTED race (history before it only)
@@ -134,6 +138,20 @@ target = data_loader.target_for_round(
     name=sel["name"], circuit_id=sel["circuit_id"], date=sel["date"], offline=offline)
 
 st.title("🏁 Formula 1 Race Predictor")
+
+# Transparency: if live but the selected season has no loaded results, the grid
+# and form come from an earlier season (e.g. the data source hasn't published the
+# current season yet, or it was dropped by rate limiting on a cold fetch).
+if not offline and not results.empty:
+    latest_loaded = int(results["season"].max())
+    if latest_loaded < int(season):
+        with st.container(border=True):
+            st.warning(
+                f"**No {int(season)} results have loaded**, so this prediction "
+                f"uses the **{latest_loaded}** grid and form. If {int(season)} "
+                "races have already happened, the data source may be rate-limiting "
+                "the cold fetch or lagging behind. Click **Refresh data** in the "
+                "sidebar to retry (it re-fetches the current season first).")
 
 if offline:
     with st.container(border=True):
