@@ -345,9 +345,9 @@ with tab_race:
         Recent=df["recent"].map(_recent_str),
         Win=df["p_win"].map(_pct), Podium=df["p_podium"].map(_pct),
         Points=df["p_points"].map(_pct), DNF=df["p_dnf"].map(_pct),
-        **{"E[pos]": df["exp_position"].round(1)},
+        **{"Est. finish": df["exp_position"].round().astype(int)},
     ).rename(columns={"rank": "#"})
-    race_cols = ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points", "DNF", "E[pos]"]
+    race_cols = ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points", "DNF", "Est. finish"]
     if has_actual:
         base["Actual"] = df["driver"].map(
             lambda d: actual_finish.get(d, "—")).astype("object")
@@ -403,9 +403,9 @@ with tab_grid:
         Pole=gdf["pole"].map(_pct),
         **{"Front row": gdf["front_row"].map(_pct),
            "Top 10 (Q3)": gdf["top10"].map(_pct),
-           "E[grid]": gdf["exp_position"].round(1)},
+           "Est. grid": gdf["exp_position"].round().astype(int)},
     ).rename(columns={"rank": "#"})
-    grid_cols = ["#", "Driver", "Team", "Pole", "Front row", "Top 10 (Q3)", "E[grid]"]
+    grid_cols = ["#", "Driver", "Team", "Pole", "Front row", "Top 10 (Q3)", "Est. grid"]
     if has_actual and actual_grid:
         g_base["Actual grid"] = gdf["driver"].map(
             lambda d: actual_grid.get(d, "—")).astype("object")
@@ -431,9 +431,9 @@ if show_sprint:
         Win=sdf["win"].map(_pct), Podium=sdf["podium"].map(_pct),
         DNF=sdf["p_dnf"].map(_pct),
         **{"Points (top 8)": sdf["points"].map(_pct),
-           "E[pos]": sdf["exp_position"].round(1)},
+           "Est. finish": sdf["exp_position"].round().astype(int)},
     ).rename(columns={"rank": "#"})[
-        ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points (top 8)", "DNF", "E[pos]"]]
+        ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points (top 8)", "DNF", "Est. finish"]]
     st.dataframe(s_display, hide_index=True, width="stretch",
                  height=min(38 * len(sdf) + 38, 820))
     sc = sdf.head(12).copy()
@@ -494,9 +494,10 @@ with tab_actual:
         st.markdown("#### Predicted vs actual")
         comp = pd.DataFrame({
             "Driver": [name_of(d) for d in actual_finish],
-            "Predicted": [round(pred_epos.get(d, float("nan")), 1) for d in actual_finish],
+            "Predicted": [pred_epos.get(d, float("nan")) for d in actual_finish],
             "Actual": [actual_finish[d] for d in actual_finish],
         }).dropna()
+        comp["Predicted"] = comp["Predicted"].round().astype(int)
         n = max(len(report.target.drivers), 1)
         x_scale = alt.Scale(domain=[0.5, n + 0.5])
         y_scale = alt.Scale(domain=[n + 0.5, 0.5])   # reversed so P1 sits at the top
@@ -509,18 +510,18 @@ with tab_actual:
             alt.Chart(comp)
             .mark_circle(size=110, color=_BLUE, opacity=0.85)
             .encode(
-                x=alt.X("Predicted:Q", title="Predicted finish (E[pos])", scale=x_scale),
-                y=alt.Y("Actual:Q", title="Actual finish", scale=y_scale),
+                x=alt.X("Predicted:Q", title="Predicted finishing position", scale=x_scale),
+                y=alt.Y("Actual:Q", title="Actual finishing position", scale=y_scale),
                 tooltip=["Driver:N", "Predicted:Q", "Actual:Q"],
             )
         )
         st.altair_chart((diagonal + points).properties(height=420),
                         width="stretch")
-        st.caption("Each blue point is a driver: the model's expected finishing "
-                   "position against where they actually finished. The orange line is "
-                   "a perfect prediction; points on it were called exactly right. "
-                   "Points above the line finished worse than predicted, points below "
-                   "finished better.")
+        st.caption("Each dot is a driver: predicted finish runs left (P1) to right, "
+                   "actual finish runs top (P1) to bottom, so the best results sit in "
+                   "the top-left. The orange line is a perfect call — the further a dot "
+                   "is from it, the bigger the miss. Dots above the line finished better "
+                   "than the model predicted; dots below finished worse.")
 
 # Team development & adaptation — only meaningful alongside the AI notes, so it is
 # shown only when the AI layer actually ran.
