@@ -77,33 +77,40 @@ def _is_mechanical(status: str) -> bool:
 
 
 def _is_dnf(status) -> bool:
-    """True if the driver did not finish, for any reason (mechanical failure,
-    accident, collision, or other retirement). Classified finishers have status
-    'Finished' or '+N Lap(s)'; everything else is a retirement. A missing status
-    is treated as a finish, so it is never over-counted."""
+    """True if the status string says the driver did not take the chequered flag.
+
+    Classified finishers read 'Finished' or a lapped classification (any status
+    containing 'lap', e.g. '+1 Lap', '2 Laps', 'Lapped'); every other status is a
+    retirement. A missing status is treated as a finish so it is never
+    over-counted. Note this returns True for a *classified* retirement too -- a car
+    that kept a finishing position but stopped before the end -- which is correct:
+    it did not finish."""
     if status is None:
         return False
-    s = str(status).strip()
-    if not s or s.lower() in ("nan", "none", "na", "<na>"):
+    s = str(status).strip().lower()
+    if not s or s in ("nan", "none", "na", "<na>"):
         return False
-    return not s.startswith(FINISHED_PREFIXES)
+    if s == "finished" or "lap" in s:
+        return False
+    return True
 
 
-def _retired_from_postext(postext):
-    """Decide DNF from Ergast/Jolpica `positionText`, the canonical signal.
+def _did_not_finish(status, postext) -> bool:
+    """Combined DNF decision: status first, positionText as a fallback.
 
-    A classified result -- including a car running at the flag several laps down --
-    carries a numeric positionText. Only genuine retirements and exclusions carry a
-    letter code ('R' retired, 'W' withdrawn, 'D' disqualified, 'E' excluded,
-    'F' failed to qualify, 'N' not classified). Returns True/False, or None when
-    positionText is unavailable so the caller can fall back to the status string.
-
-    This is what stops a lapped finisher being mislabelled as a retirement, which
-    would otherwise inflate the DNF rate the model learns from."""
-    s = str(postext).strip()
-    if not s or s.lower() in ("nan", "none", "na", "<na>"):
-        return None
-    return not s.isdigit()
+    The status string is authoritative because it separates a lapped finisher
+    from a retirement, and so catches a late (classified) retirement that a
+    position-only check would read as a finish. Only when status is missing does
+    positionText decide: a numeric value is a classified finisher; a letter code
+    ('R', 'W', 'D', 'E', 'F', 'N') is a retirement or exclusion."""
+    if status is not None:
+        s = str(status).strip()
+        if s and s.lower() not in ("nan", "none", "na", "<na>"):
+            return _is_dnf(status)
+    pt = str(postext).strip()
+    if not pt or pt.lower() in ("nan", "none", "na", "<na>"):
+        return False
+    return not pt.isdigit()
 
 
 def _ergast():
@@ -215,26 +222,23 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
                       .fillna(0).astype(int).clip(0, 1))
     else:
         out["wet"] = 0
-    # DNF detection. Prefer positionText (numeric = classified finisher, including
-    # lapped runners; a letter code = retirement/exclusion). Fall back to the
-    # status string only where positionText is missing or unrecognised.
-    if postext_col is not None:
-        retired = df[postext_col].apply(_retired_from_postext)
+    # DNF detection. Status is authoritative (it separates a lapped finisher from
+    # a retirement, including a late classified retirement); positionText is the
+    # fallback when status is missing.
+    if status_col or postext_col is not None:
+        st_ser = (df[status_col] if status_col
+                  else pd.Series(index=df.index, dtype=object))
+        pt_ser = (df[postext_col] if postext_col is not None
+                  else pd.Series(index=df.index, dtype=object))
+        dnf_ser = pd.Series(
+            [_did_not_finish(a, b) for a, b in zip(st_ser, pt_ser)], index=df.index)
+        out["dnf"] = dnf_ser.astype(int)
         if status_col:
-            status_dnf = df[status_col].apply(_is_dnf)
-            dnf_series = retired.where(retired.notna(), status_dnf)
+            out["mechanical_dnf"] = (st_ser.apply(_is_mechanical) & dnf_ser).astype(int)
         else:
-            dnf_series = retired.fillna(False)
-        out["dnf"] = dnf_series.astype(bool).astype(int)
-    elif status_col:
-        out["dnf"] = df[status_col].apply(_is_dnf).astype(int)
+            out["mechanical_dnf"] = 0
     else:
         out["dnf"] = 0
-    # Mechanical retirements are the reliability-attributable subset of DNFs.
-    if status_col:
-        mech = df[status_col].apply(_is_mechanical)
-        out["mechanical_dnf"] = (mech & out["dnf"].astype(bool)).astype(int)
-    else:
         out["mechanical_dnf"] = 0
     out["season"] = season
     out["round"] = rnd
