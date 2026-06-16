@@ -39,6 +39,17 @@ MECHANICAL_STATUS = {
 }
 FINISHED_PREFIXES = ("Finished", "+")  # "+1 Lap", "+2 Laps", etc.
 
+# Fallback car numbers, used only when the data source doesn't carry a number
+# (e.g. the offline sample). Live results provide the authoritative number, which
+# always takes precedence. Keyed by Ergast/Jolpica driverId.
+DRIVER_NUMBERS = {
+    "verstappen": 1, "norris": 4, "piastri": 81, "russell": 63, "leclerc": 16,
+    "hamilton": 44, "antonelli": 12, "alonso": 14, "sainz": 55, "gasly": 10,
+    "ocon": 31, "albon": 23, "stroll": 18, "hulkenberg": 27, "lawson": 30,
+    "tsunoda": 22, "bortoleto": 5, "hadjar": 6, "bearman": 87, "colapinto": 43,
+    "bottas": 77, "perez": 11, "lindblad": 8, "doohan": 7,
+}
+
 
 @dataclass
 class RaceTarget:
@@ -56,6 +67,7 @@ class RaceTarget:
     driver_names: dict = None        # driver_id -> "Given Family"
     constructors: dict = None        # driver_id -> "Team name"
     grid: dict = None                # driver_id -> starting grid slot (if known)
+    numbers: dict = None             # driver_id -> car number (if known)
 
     def __post_init__(self):
         if self.driver_names is None:
@@ -64,12 +76,20 @@ class RaceTarget:
             self.constructors = {}
         if self.grid is None:
             self.grid = {}
+        if self.numbers is None:
+            self.numbers = {}
 
     def name_of(self, driver_id: str) -> str:
         return self.driver_names.get(driver_id, driver_id)
 
     def team_of(self, driver_id: str) -> str:
         return self.constructors.get(driver_id, "")
+
+    def number_of(self, driver_id: str):
+        n = self.numbers.get(driver_id)
+        if n:
+            return int(n)
+        return DRIVER_NUMBERS.get(driver_id, "—")
 
 
 def _is_mechanical(status: str) -> bool:
@@ -190,6 +210,8 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
     family_col = _detect(cols, ["familyName"])
     code_col = _detect(cols, ["driverCode", "code"])
     cons_col = _detect(cols, ["constructorName", "constructorId"])
+    num_col = _detect(cols, ["number", "permanentNumber", "driverNumber",
+                             "DriverNumber", "car_number", "carNumber"])
     if driver_col is None or pos_col is None:
         raise ValueError("unexpected results schema from data source")
 
@@ -208,6 +230,11 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
         out["driver_name"] = out["driver"]
 
     out["constructor"] = df[cons_col].astype(str) if cons_col else ""
+    if num_col is not None:
+        out["number"] = (pd.to_numeric(df[num_col], errors="coerce")
+                         .fillna(0).astype(int))
+    else:
+        out["number"] = 0
 
     out["position"] = pd.to_numeric(df[pos_col], errors="coerce")
     # Retirements without a numeric classified position sink to the back.
@@ -244,7 +271,8 @@ def _normalise_results(df: pd.DataFrame, season: int, rnd: int, circuit_id: str)
     out["round"] = rnd
     out["circuit_id"] = circuit_id
     return out[["season", "round", "circuit_id", "driver", "driver_name",
-                "constructor", "position", "mechanical_dnf", "dnf", "grid", "wet"]]
+                "constructor", "position", "mechanical_dnf", "dnf", "grid", "wet",
+                "number"]]
 
 
 def _results_with_retry(ergast, season: int, rnd: int, retries: int = 4):
@@ -598,6 +626,17 @@ def target_for_round(results: pd.DataFrame, season: int, rnd: int,
             if gi > 0:
                 grid_map[d] = gi
 
+    # Car numbers from the target race's own rows, when present.
+    number_map: dict = {}
+    if not same.empty and "number" in same.columns:
+        for d, n in zip(same["driver"].astype(str), same["number"]):
+            try:
+                ni = int(n)
+            except (TypeError, ValueError):
+                continue
+            if ni > 0:
+                number_map[d] = ni
+
     return RaceTarget(
         season=season, round=rnd,
         name=name or f"Round {rnd}",
@@ -605,5 +644,5 @@ def target_for_round(results: pd.DataFrame, season: int, rnd: int,
         races_completed_this_season=completed_before, offline=offline,
         driver_names={d: names.get(d, d) for d in field},
         constructors={d: teams.get(d, "") for d in field},
-        grid=grid_map,
+        grid=grid_map, numbers=number_map,
     )

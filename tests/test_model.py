@@ -191,18 +191,95 @@ def test_forecast_unavailable_without_network():
     assert weather.race_weather_forecast("monaco", "not-a-date").available is False
 
 
+def test_championship_probabilities_are_valid():
+    import numpy as np
+    from src import data_loader, championship, config, features
+    res, _ = data_loader.load_sample()
+    season = int(res["season"].max())
+    rnd = int(res[res["season"] == season]["round"].max())
+    tgt = data_loader.target_for_round(res, season, rnd)
+    field = tgt.drivers
+    team_of = {d: tgt.team_of(d) for d in field}
+    cur = championship.current_points(res, season)
+    theta = championship.season_strength(res, field, team_of, config.ModelConfig())
+    pdnf = [0.1] * len(field)
+    dp, tp, proj = championship.simulate(theta, pdnf, field, team_of, cur,
+                                         remaining=8, tau=1.0, n_sims=2000)
+    assert abs(sum(dp.values()) - 1.0) < 1e-6      # exactly one champion per sim
+    assert abs(sum(tp.values()) - 1.0) < 1e-6
+    assert all(0.0 <= p <= 1.0 for p in dp.values())
+    # With no races left the current leader is champion with certainty.
+    dp0, _, _ = championship.simulate(theta, pdnf, field, team_of, cur,
+                                      remaining=0, tau=1.0, n_sims=500)
+    assert max(dp0.values()) == 1.0
+
+
+def test_season_accuracy_returns_percentages():
+    from src import data_loader, accuracy, config
+    res, _ = data_loader.load_sample()
+    acc = accuracy.season_accuracy(res, config.ModelConfig())
+    assert acc is not None and acc["races"] >= 1
+    for key in ("winner", "podium", "within3", "exact"):
+        assert 0.0 <= acc[key] <= 1.0
+
+
+def test_driver_number_lookup():
+    from src import data_loader
+    res, _ = data_loader.load_sample()
+    rnd = int(res["round"].max())
+    tgt = data_loader.target_for_round(res, int(res["season"].max()), rnd)
+    assert tgt.number_of("hamilton") == 44          # from the fallback map
+    assert tgt.number_of("verstappen") == 1
+    assert tgt.number_of("not_a_real_driver") == "—"
+
+
+def test_calibration_recovers_known_temperature():
+    # Orders sampled from Plackett-Luce at a known temperature must be best-fit by
+    # a tau near that temperature -- the core of the auto-calibration.
+    import numpy as np
+    from src import calibration
+    rng = np.random.default_rng(0)
+    D, R, tau_true = 12, 80, 1.0
+    strengths = np.linspace(2.0, -2.0, D)
+    orders = []
+    for _ in range(R):
+        util = strengths / tau_true + rng.gumbel(size=D)
+        orders.append(strengths[np.argsort(-util)])   # strengths in finishing order
+    grid = np.arange(0.6, 2.5 + 1e-9, 0.05)
+    best = float(grid[int(np.argmin([calibration._pl_nll(orders, float(t)) for t in grid]))])
+    assert abs(best - tau_true) < 0.25
+
+
+def test_calibrate_tau_in_range_and_safe():
+    from src import data_loader, calibration, config
+    res, _ = data_loader.load_sample()
+    tau = calibration.calibrate_tau(res, config.ModelConfig())
+    assert isinstance(tau, float) and 0.6 <= tau <= 2.5
+    # Thin data -> falls back to the configured default rather than failing.
+    import pandas as pd
+    tiny = pd.DataFrame([dict(season=2026, round=1, circuit_id="c", driver="a",
+                              driver_name="A", constructor="T", position=1,
+                              mechanical_dnf=0, dnf=0, grid=1, wet=0)])
+    assert calibration.calibrate_tau(tiny, config.ModelConfig()) == config.ModelConfig().tau
+
+
 def test_lapped_runners_are_not_dnf():
     import pandas as pd
     from src import data_loader as dl
     df = pd.DataFrame([
         dict(driverId="win", position=1,  positionText="1",  status="Finished"),
         dict(driverId="lap", position=8,  positionText="8",  status="+1 Lap"),
+        dict(driverId="lap2", position=11, positionText="11", status="2 Laps"),   # no '+'
+        dict(driverId="cret", position=15, positionText="15", status="Power Unit"),# classified retirement
         dict(driverId="ret", position=18, positionText="R",  status="Accident"),
         dict(driverId="eng", position=19, positionText="R",  status="Engine"),
     ])
     out = dl._normalise_results(df, 2026, 1, "c").set_index("driver")
     assert out.loc["win", "dnf"] == 0
     assert out.loc["lap", "dnf"] == 0          # lapped finisher is NOT a DNF
+    assert out.loc["lap2", "dnf"] == 0         # lap format without '+' still a finish
+    assert out.loc["cret", "dnf"] == 1         # classified retirement IS a DNF
+    assert out.loc["cret", "mechanical_dnf"] == 1
     assert out.loc["ret", "dnf"] == 1
     assert out.loc["eng", "dnf"] == 1
     assert out.loc["eng", "mechanical_dnf"] == 1   # engine = mechanical

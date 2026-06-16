@@ -16,7 +16,7 @@ import pandas as pd
 import streamlit as st
 
 from src import config, data_loader, weather
-from src import calibration
+from src import calibration, championship, accuracy, features
 from src.predict import build_prediction
 
 st.set_page_config(page_title="F1 Race Predictor", page_icon="🏁", layout="wide")
@@ -46,6 +46,47 @@ def _auto_tau(season: int, seasons_back: int, nrows: int) -> float:
     when the data changes). Reuses the cached load, so this is the only extra work."""
     results, *_ = _load(season, seasons_back)
     return calibration.calibrate_tau(results, config.ModelConfig())
+
+
+@st.cache_data(show_spinner=False, ttl=30 * 60)
+def _championship(season: int, seasons_back: int, nrows: int,
+                  total_rounds: int, tau: float):
+    """Season championship projection (drivers + constructors), cached."""
+    results, *_ = _load(season, seasons_back)
+    sdf = results[results["season"] == season]
+    if sdf.empty:
+        return None
+    cfg = config.ModelConfig()
+    cur = championship.current_points(results, season)
+    rnd = int(sdf["round"].max())
+    completed = int(sdf["round"].nunique())
+    target = data_loader.target_for_round(results, season, rnd)
+    field = target.drivers
+    team_of = {d: target.team_of(d) for d in field}
+    names = {d: target.name_of(d) for d in field}
+    theta = championship.season_strength(results, field, team_of, cfg)
+    pdnf_map = features.dnf_rate(
+        results, field, window=cfg.dnf_window,
+        prior_rate=cfg.dnf_prior_rate, prior_strength=cfg.dnf_prior_strength)
+    pdnf = [pdnf_map.get(d, cfg.dnf_prior_rate) for d in field]
+    remaining = max(int(total_rounds) - completed, 0)
+    dprob, tprob, proj = championship.simulate(
+        theta, pdnf, field, team_of, cur, remaining, tau)
+    drivers = sorted(
+        ({"name": names[d], "team": team_of.get(d, ""),
+          "prob": dprob.get(d, 0.0), "points": cur.get(d, 0.0)} for d in field),
+        key=lambda r: -r["prob"])
+    teams = sorted(({"team": t, "prob": p} for t, p in tprob.items()),
+                   key=lambda r: -r["prob"])
+    return {"remaining": remaining, "completed": completed,
+            "drivers": drivers, "teams": teams}
+
+
+@st.cache_data(show_spinner=False, ttl=30 * 60)
+def _accuracy(season: int, seasons_back: int, nrows: int):
+    """Backward-looking accuracy over recent completed races, cached."""
+    results, *_ = _load(season, seasons_back)
+    return accuracy.season_accuracy(results, config.ModelConfig())
 
 
 @st.cache_data(show_spinner=False, ttl=60 * 60)
@@ -79,6 +120,27 @@ def _recent_str(xs) -> str:
 
 _BLUE = "#4c9be8"
 _ORANGE = "#ff7f0e"
+
+
+def _ctable(df):
+    """Render a DataFrame as a centered, dark-themed HTML table. st.dataframe draws
+    to a canvas and cannot centre text, so the tables are rendered here instead."""
+    sty = (df.style
+           .hide(axis="index")
+           .set_table_attributes('class="ctbl"')
+           .set_properties(**{"text-align": "center"})
+           .set_table_styles([{"selector": "th", "props": [("text-align", "center")]}]))
+    st.markdown(
+        "<style>"
+        ".ctbl{width:100%;border-collapse:collapse;font-size:0.9rem;margin:0.15rem 0 0.4rem;}"
+        ".ctbl th,.ctbl td{text-align:center!important;padding:7px 12px;}"
+        ".ctbl td{border-bottom:1px solid rgba(255,255,255,0.07);}"
+        ".ctbl th{color:#9aa0a6;font-weight:600;white-space:nowrap;"
+        "border-bottom:1px solid rgba(255,255,255,0.20);}"
+        ".ctbl tbody tr:hover{background:rgba(255,255,255,0.04);}"
+        "</style>"
+        f"<div style='overflow-x:auto'>{sty.to_html()}</div>",
+        unsafe_allow_html=True)
 
 
 def _predicted_pos_map(frame, tiebreak):
@@ -360,36 +422,37 @@ elif use_weather and not offline and wx is None:
 show_sprint = bool(sel.get("has_sprint"))
 _labels = (["Race result", "Starting grid"]
            + (["Sprint race"] if show_sprint else [])
-           + ["Actual result"])
+           + ["Actual result", "Championship"])
 _tabs = st.tabs(_labels)
 tab_race, tab_grid = _tabs[0], _tabs[1]
 if show_sprint:
-    tab_sprint, tab_actual = _tabs[2], _tabs[3]
+    tab_sprint, tab_actual, tab_champ = _tabs[2], _tabs[3], _tabs[4]
 else:
-    tab_sprint, tab_actual = None, _tabs[2]
+    tab_sprint, tab_actual, tab_champ = None, _tabs[2], _tabs[3]
 
 with tab_race:
     df = pd.DataFrame(report.table)
     pmap = _predicted_pos_map(df, "p_win")
+    df["estfin"] = df["driver"].map(pmap).astype(int)
+    df = df.sort_values("estfin")
     base = df.assign(
+        **{"No.": df["driver"].map(report.target.number_of)},
         Driver=df["driver_name"], Team=df["team"],
         Recent=df["recent"].map(_recent_str),
         Win=df["p_win"].map(_pct), Podium=df["p_podium"].map(_pct),
         Points=df["p_points"].map(_pct), DNF=df["p_dnf"].map(_pct),
-        **{"Est. finish": df["driver"].map(pmap).astype(int)},
-    ).rename(columns={"rank": "#"})
-    race_cols = ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points", "DNF", "Est. finish"]
+    ).rename(columns={"estfin": "Est. finish"})
+    race_cols = ["No.", "Driver", "Team", "Recent", "Win", "Podium", "Points", "DNF", "Est. finish"]
     if has_actual:
         base["Actual"] = df["driver"].map(
             lambda d: actual_finish.get(d, "—")).astype("object")
         race_cols.append("Actual")
-    df_display = base[race_cols]
-    st.caption("‘Est. finish’ is the model's predicted finishing position (a unique "
-               "place per driver); Win / Podium / Points / DNF are probabilities over "
-               "the full race. ‘Recent’ = last five finishes, most recent first."
+    st.caption("Ordered by ‘Est. finish’, the model's predicted finishing position "
+               "(a unique place per driver). ‘No.’ is the car number; Win / Podium / "
+               "Points / DNF are probabilities over the full race; ‘Recent’ = last "
+               "five finishes, most recent first."
                + (" ‘Actual’ = where the driver actually finished." if has_actual else ""))
-    st.dataframe(df_display, hide_index=True, width="stretch",
-                 height=min(38 * len(df) + 38, 820))
+    _ctable(base[race_cols])
 
     with st.expander("What does the DNF probability mean?"):
         st.markdown(
@@ -406,7 +469,7 @@ with tab_race:
             "two answer different questions: *will they finish* versus *how far up "
             "if they do*.")
 
-    chart_df = df.head(12).copy()
+    chart_df = df.sort_values("p_win", ascending=False).head(12).copy()
     chart_df["label"] = chart_df["driver_name"] + " (" + chart_df["team"].str.slice(0, 12) + ")"
     actual_winner = next((d for d, p in actual_finish.items() if p == 1), None) if has_actual else None
     win_actual = {actual_winner} if actual_winner else set()
@@ -431,22 +494,22 @@ with tab_grid:
                "read-back.")
     gdf = pd.DataFrame(report.grid_table)
     gmap = _predicted_pos_map(gdf, "pole")
+    gdf["estgrid"] = gdf["driver"].map(gmap).astype(int)
+    gdf = gdf.sort_values("estgrid")
     g_base = gdf.assign(
+        **{"No.": gdf["driver"].map(report.target.number_of)},
         Driver=gdf["driver_name"], Team=gdf["team"],
         Pole=gdf["pole"].map(_pct),
         **{"Front row": gdf["front_row"].map(_pct),
-           "Top 10 (Q3)": gdf["top10"].map(_pct),
-           "Est. grid": gdf["driver"].map(gmap).astype(int)},
-    ).rename(columns={"rank": "#"})
-    grid_cols = ["#", "Driver", "Team", "Pole", "Front row", "Top 10 (Q3)", "Est. grid"]
+           "Top 10 (Q3)": gdf["top10"].map(_pct)},
+    ).rename(columns={"estgrid": "Est. grid"})
+    grid_cols = ["No.", "Driver", "Team", "Pole", "Front row", "Top 10 (Q3)", "Est. grid"]
     if has_actual and actual_grid:
         g_base["Actual grid"] = gdf["driver"].map(
             lambda d: actual_grid.get(d, "—")).astype("object")
         grid_cols.append("Actual grid")
-    g_display = g_base[grid_cols]
-    st.dataframe(g_display, hide_index=True, width="stretch",
-                 height=min(38 * len(gdf) + 38, 820))
-    gc = gdf.head(12).copy()
+    _ctable(g_base[grid_cols])
+    gc = gdf.sort_values("pole", ascending=False).head(12).copy()
     gc["label"] = gc["driver_name"] + " (" + gc["team"].str.slice(0, 12) + ")"
     st.markdown("#### Pole probability")
     st.bar_chart(gc.set_index("label")["pole"], height=360, horizontal=True)
@@ -459,18 +522,19 @@ if show_sprint:
                "retirement rate.")
     sdf = pd.DataFrame(report.sprint_table)
     smap = _predicted_pos_map(sdf, "win")
+    sdf["estfin"] = sdf["driver"].map(smap).astype(int)
+    sdf = sdf.sort_values("estfin")
     s_display = sdf.assign(
+        **{"No.": sdf["driver"].map(report.target.number_of)},
         Driver=sdf["driver_name"], Team=sdf["team"],
         Recent=sdf["recent"].map(_recent_str),
         Win=sdf["win"].map(_pct), Podium=sdf["podium"].map(_pct),
         DNF=sdf["p_dnf"].map(_pct),
-        **{"Points (top 8)": sdf["points"].map(_pct),
-           "Est. finish": sdf["driver"].map(smap).astype(int)},
-    ).rename(columns={"rank": "#"})[
-        ["#", "Driver", "Team", "Recent", "Win", "Podium", "Points (top 8)", "DNF", "Est. finish"]]
-    st.dataframe(s_display, hide_index=True, width="stretch",
-                 height=min(38 * len(sdf) + 38, 820))
-    sc = sdf.head(12).copy()
+        **{"Points (top 8)": sdf["points"].map(_pct)},
+    ).rename(columns={"estfin": "Est. finish"})[
+        ["No.", "Driver", "Team", "Recent", "Win", "Podium", "Points (top 8)", "DNF", "Est. finish"]]
+    _ctable(s_display)
+    sc = sdf.sort_values("win", ascending=False).head(12).copy()
     sc["label"] = sc["driver_name"] + " (" + sc["team"].str.slice(0, 12) + ")"
     st.markdown("#### Sprint win probability")
     st.bar_chart(sc.set_index("label")["win"], height=360, horizontal=True)
@@ -515,13 +579,13 @@ with tab_actual:
         for d, fin in sorted(actual_finish.items(), key=lambda kv: kv[1]):
             g = actual_grid.get(d)
             rows.append({
-                "Pos": fin, "Driver": name_of(d), "Team": team_of(d),
+                "Pos": fin, "No.": report.target.number_of(d),
+                "Driver": name_of(d), "Team": team_of(d),
                 "Grid": g if g is not None else "—",
                 "+/−": (g - fin) if g is not None else "—",
                 "Status": "DNF" if actual_dnf.get(d) else "Finished",
             })
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
-                     height=min(38 * len(rows) + 38, 820))
+        _ctable(pd.DataFrame(rows))
         st.caption("‘+/−’ = places gained from grid to finish (positive = moved up).")
 
         # Predicted vs actual graph
@@ -557,6 +621,37 @@ with tab_actual:
                    "is from it, the bigger the miss. Dots above the line finished better "
                    "than the model predicted; dots below finished worse.")
 
+with tab_champ:
+    total_rounds = max((r["round"] for r in sched), default=0)
+    champ = _championship(int(season), cfg.seasons_back, len(results),
+                          int(total_rounds), float(cfg.tau))
+    if not champ or not champ["drivers"]:
+        st.info("Not enough of the season has run to project the championship.")
+    elif champ["remaining"] == 0:
+        st.info("The season is complete (no races remaining), so the championship "
+                "is already decided by the standings.")
+    else:
+        st.caption(f"{champ['completed']} races run, {champ['remaining']} to go. "
+                   "Probabilities come from simulating every remaining race with the "
+                   "model and scoring each simulated season (race points only; sprint "
+                   "points are not included in the running total).")
+        cda, cdb = st.columns(2)
+        with cda:
+            st.markdown("#### Drivers' championship — top 3")
+            dtop = pd.DataFrame([
+                {"Driver": r["name"], "Team": r["team"],
+                 "Title %": _pct(r["prob"]), "Points now": int(r["points"])}
+                for r in champ["drivers"][:3]])
+            _ctable(dtop)
+        with cdb:
+            st.markdown("#### Constructors' championship — top 3")
+            ttop = pd.DataFrame([
+                {"Team": r["team"], "Title %": _pct(r["prob"])}
+                for r in champ["teams"][:3]])
+            _ctable(ttop)
+        st.caption("A title chance is the share of simulated seasons that driver or "
+                   "team finishes the year on top.")
+
 # Team development & adaptation — only meaningful alongside the AI notes, so it is
 # shown only when the AI layer actually ran.
 if report.ai.enabled:
@@ -574,7 +669,26 @@ if report.ai.enabled:
         [{"Team": t, "Dev trend": round(v, 2),
           "AI note": report.ai.team_adaptation.get(t, "")} for t, v in team_rows.items()]
     ).sort_values("Dev trend", ascending=False)
-    st.dataframe(tdf, hide_index=True, width="stretch")
+    _ctable(tdf)
+
+# Model accuracy — how the predicted order has matched reality, in plain percentages.
+with st.expander("Model accuracy (recent races)"):
+    acc = _accuracy(int(season), cfg.seasons_back, len(results))
+    if not acc:
+        st.caption("Not enough completed races yet to measure accuracy.")
+    else:
+        a1, a2, a3, a4 = st.columns(4)
+        a1.metric("Winner called", _pct(acc["winner"]))
+        a2.metric("Podium hit rate", _pct(acc["podium"]))
+        a3.metric("Finish within ±3", _pct(acc["within3"]))
+        a4.metric("Exact position", _pct(acc["exact"]))
+        st.caption(
+            f"Measured over the last {acc['races']} completed races, comparing the "
+            "model's predicted finishing order to the actual classification. Each race "
+            "is predicted from prior results only (no hindsight). ‘Winner called’ is "
+            "how often the top pick won; ‘podium hit rate’ is the average share of the "
+            "predicted top three that finished on the podium; ‘within ±3’ is the share "
+            "of drivers who finished within three places of their predicted spot.")
 
 # Transparency
 with st.expander("Model component breakdown (per driver)"):
@@ -590,8 +704,8 @@ with st.expander("Model component breakdown (per driver)"):
         "wet_z": [comp["wet_z"][d] for d in report.target.drivers],
         "θ (strength)": [comp["theta"][d] for d in report.target.drivers],
         "p_dnf": [comp["p_dnf"][d] for d in report.target.drivers],
-    }).sort_values("θ (strength)", ascending=False)
-    st.dataframe(cdf, hide_index=True, width="stretch")
+    }).sort_values("θ (strength)", ascending=False).round(3)
+    _ctable(cdf)
     st.caption("θ = Elo (logit) + w_form·form_z + w_track·track_z + w_dev·dev_z "
                "+ w_quali·quali_z + w_wet·wet_z (+ AI). quali_z is the qualifying/grid "
                "signal; wet_z is wet-weather skill, shown raw here but applied in "
