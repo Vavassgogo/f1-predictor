@@ -52,7 +52,11 @@ def main(argv=None) -> int:
         print(f"[{sid}] {time.time() - t0:.0f}s  tau={out['tau']}  weights={out['weights']}  "
               f"skill={acc.get('skill', float('nan')):.3f}  top1={acc.get('top1', float('nan')):.2f} "
               f"(uniform {acc.get('top1_uniform', float('nan')):.2f})  fitted={out['calibration']['fitted']}")
-    (a.out / "index.json").write_text(json.dumps({"models": summary}, indent=1))
+    # A partial run (--series) updates its series and keeps the others.
+    idx_path = a.out / "index.json"
+    if a.series and idx_path.exists():
+        summary = {**json.loads(idx_path.read_text()).get("models", {}), **summary}
+    idx_path.write_text(json.dumps({"models": summary}, indent=1))
     return 0
 
 
