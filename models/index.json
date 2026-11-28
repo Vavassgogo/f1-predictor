@@ -166,17 +166,17 @@
    "top1": 0.15384615384615385,
    "races": 13,
    "fitted": true,
-   "generated_utc": "2026-11-28T07:39:30+00:00",
+   "generated_utc": "2026-11-28T07:43:26+00:00",
    "next_event": null,
    "championship": false
   },
   "btcc": {
    "name": "British Touring Car Championship",
-   "skill": null,
-   "top1": null,
-   "races": null,
+   "skill": 0.07006731963665502,
+   "top1": 0.21428571428571427,
+   "races": 14,
    "fitted": true,
-   "generated_utc": "2026-11-28T07:39:48+00:00",
+   "generated_utc": "2026-11-28T07:43:23+00:00",
    "next_event": null,
    "championship": false
   },
@@ -186,17 +186,17 @@
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-11-28T07:39:58+00:00",
+   "generated_utc": "2026-11-28T07:43:28+00:00",
    "next_event": null,
    "championship": true
   },
   "gtwc-europe": {
    "name": "GT World Challenge Europe",
-   "skill": 0.003382122529262399,
+   "skill": 0.0033754927844243943,
    "top1": 0.045454545454545456,
    "races": 22,
    "fitted": true,
-   "generated_utc": "2026-11-28T07:40:16+00:00",
+   "generated_utc": "2026-11-28T07:43:38+00:00",
    "next_event": null,
    "championship": false
   }
