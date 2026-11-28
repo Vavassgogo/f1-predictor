@@ -1,0 +1,29 @@
+name: iOS app
+
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios/RacePredictor
+    steps:
+      - uses: actions/checkout@v4
+      - name: Core package tests
+        run: swift test --package-path Packages/PredictorCore
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen
+      - name: Build for the iOS Simulator (no signing)
+        run: |
+          xcodebuild build -project RacePredictor.xcodeproj -scheme RacePredictor \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO -quiet
