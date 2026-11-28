@@ -6,7 +6,7 @@
    "top1": 0.7142857142857143,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:28:45+00:00",
+   "generated_utc": "2026-11-28T07:36:26+00:00",
    "next_event": "Qatar Grand Prix",
    "championship": true
   },
@@ -16,7 +16,7 @@
    "top1": 0.5,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:11:42+00:00",
+   "generated_utc": "2026-11-28T07:36:47+00:00",
    "next_event": "Grand Prix Of Valencia",
    "championship": true
   },
@@ -26,7 +26,7 @@
    "top1": 0.2857142857142857,
    "races": 7,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:11:43+00:00",
+   "generated_utc": "2026-11-28T07:36:52+00:00",
    "next_event": "Grand Prix Of Valencia",
    "championship": true
   },
@@ -36,7 +36,7 @@
    "top1": 0.5,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:11:47+00:00",
+   "generated_utc": "2026-11-28T07:37:05+00:00",
    "next_event": "Grand Prix Of Valencia",
    "championship": true
   },
@@ -46,7 +46,7 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:11:50+00:00",
+   "generated_utc": "2026-11-28T07:37:13+00:00",
    "next_event": "Grand Prix Of Valencia",
    "championship": true
   },
@@ -56,7 +56,7 @@
    "top1": 0.0,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:11:57+00:00",
+   "generated_utc": "2026-11-28T07:37:46+00:00",
    "next_event": null,
    "championship": false
   },
@@ -66,7 +66,7 @@
    "top1": 0.45454545454545453,
    "races": 11,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:11:59+00:00",
+   "generated_utc": "2026-11-28T07:37:53+00:00",
    "next_event": null,
    "championship": false
   },
@@ -76,7 +76,7 @@
    "top1": 0.75,
    "races": 8,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:12:01+00:00",
+   "generated_utc": "2026-11-28T07:37:59+00:00",
    "next_event": null,
    "championship": false
   },
@@ -86,7 +86,7 @@
    "top1": 0.15217391304347827,
    "races": 46,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:12:13+00:00",
+   "generated_utc": "2026-11-28T07:38:17+00:00",
    "next_event": null,
    "championship": false
   },
@@ -96,7 +96,7 @@
    "top1": 0.0,
    "races": 6,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:12:15+00:00",
+   "generated_utc": "2026-11-28T07:38:21+00:00",
    "next_event": null,
    "championship": false
   },
@@ -106,7 +106,7 @@
    "top1": 0.17857142857142858,
    "races": 28,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:12:17+00:00",
+   "generated_utc": "2026-11-28T07:38:28+00:00",
    "next_event": null,
    "championship": false
   },
@@ -116,7 +116,7 @@
    "top1": 0.14285714285714285,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-11-28T05:12:21+00:00",
+   "generated_utc": "2026-11-28T07:38:43+00:00",
    "next_event": null,
    "championship": true
   },
@@ -126,7 +126,7 @@
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:12:24+00:00",
+   "generated_utc": "2026-11-28T07:38:55+00:00",
    "next_event": null,
    "championship": true
   },
@@ -136,7 +136,7 @@
    "top1": 0.6428571428571429,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:12:25+00:00",
+   "generated_utc": "2026-11-28T07:38:59+00:00",
    "next_event": null,
    "championship": false
   },
@@ -146,47 +146,7 @@
    "top1": 0.2,
    "races": 10,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:12:26+00:00",
-   "next_event": null,
-   "championship": false
-  },
-  "supercars": {
-   "name": "Supercars Championship",
-   "skill": 0.10651825832068418,
-   "top1": 0.15384615384615385,
-   "races": 13,
-   "fitted": true,
-   "generated_utc": "2026-11-28T05:12:28+00:00",
-   "next_event": null,
-   "championship": false
-  },
-  "btcc": {
-   "name": "British Touring Car Championship",
-   "skill": null,
-   "top1": null,
-   "races": null,
-   "fitted": true,
-   "generated_utc": "2026-11-28T05:12:29+00:00",
-   "next_event": null,
-   "championship": false
-  },
-  "dtm": {
-   "name": "DTM",
-   "skill": 0.0015681420220068354,
-   "top1": 0.07142857142857142,
-   "races": 14,
-   "fitted": true,
-   "generated_utc": "2026-11-28T05:12:31+00:00",
-   "next_event": null,
-   "championship": true
-  },
-  "gtwc-europe": {
-   "name": "GT World Challenge Europe",
-   "skill": 0.003382122529262399,
-   "top1": 0.045454545454545456,
-   "races": 22,
-   "fitted": true,
-   "generated_utc": "2026-11-28T05:12:37+00:00",
+   "generated_utc": "2026-11-28T07:39:02+00:00",
    "next_event": null,
    "championship": false
   },
@@ -196,7 +156,47 @@
    "top1": 0.25,
    "races": 12,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:28:41+00:00",
+   "generated_utc": "2026-11-28T07:39:11+00:00",
+   "next_event": null,
+   "championship": false
+  },
+  "supercars": {
+   "name": "Supercars Championship",
+   "skill": 0.10651825832068418,
+   "top1": 0.15384615384615385,
+   "races": 13,
+   "fitted": true,
+   "generated_utc": "2026-11-28T07:39:30+00:00",
+   "next_event": null,
+   "championship": false
+  },
+  "btcc": {
+   "name": "British Touring Car Championship",
+   "skill": null,
+   "top1": null,
+   "races": null,
+   "fitted": true,
+   "generated_utc": "2026-11-28T07:39:48+00:00",
+   "next_event": null,
+   "championship": false
+  },
+  "dtm": {
+   "name": "DTM",
+   "skill": 0.0015681420220068354,
+   "top1": 0.07142857142857142,
+   "races": 14,
+   "fitted": true,
+   "generated_utc": "2026-11-28T07:39:58+00:00",
+   "next_event": null,
+   "championship": true
+  },
+  "gtwc-europe": {
+   "name": "GT World Challenge Europe",
+   "skill": 0.003382122529262399,
+   "top1": 0.045454545454545456,
+   "races": 22,
+   "fitted": true,
+   "generated_utc": "2026-11-28T07:40:16+00:00",
    "next_event": null,
    "championship": false
   }
