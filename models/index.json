@@ -1,0 +1,94 @@
+{
+ "models": {
+  "f1": {
+   "name": "Formula 1",
+   "skill": 0.2108017071050171,
+   "top1": 0.7142857142857143,
+   "races": 14,
+   "fitted": true,
+   "generated_utc": "2026-11-28T03:20:01+00:00",
+   "next_event": "Qatar Grand Prix",
+   "championship": true
+  },
+  "motogp": {
+   "name": "MotoGP",
+   "skill": 0.27291636693222465,
+   "top1": 0.5,
+   "races": 14,
+   "fitted": true,
+   "generated_utc": "2026-11-28T03:20:07+00:00",
+   "next_event": "Grand Prix Of Valencia",
+   "championship": true
+  },
+  "moto2": {
+   "name": "Moto2",
+   "skill": 0.1603522713743798,
+   "top1": 0.2857142857142857,
+   "races": 7,
+   "fitted": true,
+   "generated_utc": "2026-11-28T03:20:09+00:00",
+   "next_event": "Grand Prix Of Valencia",
+   "championship": true
+  },
+  "moto3": {
+   "name": "Moto3",
+   "skill": 0.23934727994857985,
+   "top1": 0.5,
+   "races": 14,
+   "fitted": true,
+   "generated_utc": "2026-11-28T03:20:14+00:00",
+   "next_event": "Grand Prix Of Valencia",
+   "championship": true
+  },
+  "nascar-cup": {
+   "name": "NASCAR Cup Series",
+   "skill": 0.037493541219237536,
+   "top1": 0.0,
+   "races": 14,
+   "fitted": true,
+   "generated_utc": "2026-11-28T03:20:23+00:00",
+   "next_event": null,
+   "championship": false
+  },
+  "nascar-oreilly": {
+   "name": "NASCAR O'Reilly Auto Parts Series",
+   "skill": 0.1260671740481123,
+   "top1": 0.45454545454545453,
+   "races": 11,
+   "fitted": true,
+   "generated_utc": "2026-11-28T03:20:26+00:00",
+   "next_event": null,
+   "championship": false
+  },
+  "nascar-truck": {
+   "name": "NASCAR Truck Series",
+   "skill": 0.19191068068000383,
+   "top1": 0.75,
+   "races": 8,
+   "fitted": true,
+   "generated_utc": "2026-11-28T03:20:28+00:00",
+   "next_event": null,
+   "championship": false
+  },
+  "imsa": {
+   "name": "IMSA WeatherTech SportsCar Championship",
+   "skill": 0.019869678119411316,
+   "top1": 0.15217391304347827,
+   "races": 46,
+   "fitted": true,
+   "generated_utc": "2026-11-28T03:20:42+00:00",
+   "next_event": null,
+   "championship": false
+  },
+  "elms": {
+   "name": "European Le Mans Series",
+   "skill": 0.020104245585838454,
+   "top1": 0.17857142857142858,
+   "races": 28,
+   "fitted": true,
+   "generated_utc": "2026-11-28T03:20:45+00:00",
+   "next_event": null,
+   "championship": false
+  }
+ }
+}
