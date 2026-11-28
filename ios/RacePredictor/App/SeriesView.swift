@@ -12,6 +12,8 @@ final class SeriesViewModel {
     var calibration = Calibration(weights: [:], tau: 1, fitted: false)
     var rows: [PredictionRow] = []
     var computing = false
+    /// Races simulated per recompute (Settings → Simulations per race).
+    var sims = 20_000
     private var recomputeTask: Task<Void, Never>?
 
     init(seriesID: String, initial: SeriesModel? = nil) {
@@ -53,9 +55,10 @@ final class SeriesViewModel {
         recomputeTask?.cancel()
         computing = true
         let cal = calibration
+        let sims = sims
         recomputeTask = Task {
             let result = await Task.detached(priority: .userInitiated) {
-                Predictor.predict(f, calibration: cal, pointsDepth: m.pointsDepth)
+                Predictor.predict(f, calibration: cal, pointsDepth: m.pointsDepth, sims: sims)
             }.value
             if Task.isCancelled { return }
             rows = result
@@ -127,13 +130,20 @@ struct SeriesView: View {
             }
         }
         .sheet(isPresented: $showTune) { TuneView(vm: vm).presentationDetents([.medium, .large]) }
-        .task { if vm.model == nil { await vm.load() } else { vm.recompute() } }
+        .task {
+            vm.sims = store.simulations
+            if vm.model == nil { await vm.load() } else { vm.recompute() }
+        }
+        .onChange(of: store.simulations) {
+            vm.sims = store.simulations
+            vm.recompute()
+        }
         .refreshable { await vm.load() }
         .overlay { if vm.model == nil && vm.error == nil { ProgressView() } }
     }
 
     private func footer(_ m: SeriesModel) -> String {
-        var s = "The field is the one from the most recent race. 20,000 simulated races"
+        var s = "The field is the one from the most recent race. \(vm.sims.formatted()) simulated races"
         if let d = m.next.event?.day { s = "Race on \(d.formatted(date: .abbreviated, time: .omitted)). " + s }
         if vm.isTuned { s += " with your tuned settings" }
         s += ". Updated \(m.generatedUTC.prefix(10))."

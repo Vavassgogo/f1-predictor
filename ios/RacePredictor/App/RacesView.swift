@@ -14,7 +14,7 @@ struct RacesView: View {
                     }
                     ForEach(sortedFollowed, id: \.self) { id in
                         if let m = store.models[id] {
-                            NavigationLink(value: id) { RaceCard(seriesName: store.name(id), model: m) }
+                            NavigationLink(value: id) { RaceCard(seriesName: store.name(id), model: m, ranked: store.ranking(id)) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -48,9 +48,9 @@ struct RacesView: View {
 struct RaceCard: View {
     let seriesName: String
     let model: SeriesModel
+    let ranked: [(entry: Entry, pWin: Double)]
 
     private var field: ClassField? { model.next.classes.first }
-    private var ranked: [Entry] { (field?.entries ?? []).sorted { $0.pWin > $1.pWin } }
 
     var body: some View {
         Card {
@@ -62,7 +62,8 @@ struct RaceCard: View {
                 Text(dateText).font(.caption).foregroundStyle(Palette.secondaryText)
             }
             Text(eventText).font(.headline).padding(.top, 2)
-            if let fav = ranked.first {
+            if let top = ranked.first {
+                let fav = top.entry
                 HStack(spacing: 12) {
                     NumberBadge(number: fav.number, size: 52)
                     VStack(alignment: .leading, spacing: 2) {
@@ -71,19 +72,19 @@ struct RaceCard: View {
                     }
                     Spacer(minLength: 4)
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text(fav.pWin.percentText).font(.title2.weight(.bold)).monospacedDigit()
+                        Text(top.pWin.percentText).font(.title2.weight(.bold)).monospacedDigit()
                         Text("to win").font(.caption2).foregroundStyle(Palette.secondaryText)
                     }
                 }
                 .padding(.top, 10)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("Predicted winner: number \(fav.number), \(fav.name), \(fav.pWin.percentText) to win")
+                .accessibilityLabel("Predicted winner: number \(fav.number), \(fav.name), \(top.pWin.percentText) to win")
                 HStack(spacing: 14) {
-                    ForEach(ranked.dropFirst().prefix(2)) { e in
+                    ForEach(ranked.dropFirst().prefix(2), id: \.entry.id) { r in
                         HStack(spacing: 6) {
-                            Text("#\(e.number)").font(.caption.weight(.semibold)).foregroundStyle(Palette.secondaryText)
-                            Text(e.name.split(separator: " ").last.map(String.init) ?? e.name).font(.caption.weight(.medium)).lineLimit(1)
-                            Text(e.pWin.percentText).font(.caption).monospacedDigit().foregroundStyle(Palette.secondaryText)
+                            Text("#\(r.entry.number)").font(.caption.weight(.semibold)).foregroundStyle(Palette.secondaryText)
+                            Text(r.entry.name.split(separator: " ").last.map(String.init) ?? r.entry.name).font(.caption.weight(.medium)).lineLimit(1)
+                            Text(r.pWin.percentText).font(.caption).monospacedDigit().foregroundStyle(Palette.secondaryText)
                         }
                     }
                     Spacer()

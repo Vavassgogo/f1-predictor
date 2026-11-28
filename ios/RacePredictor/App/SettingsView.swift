@@ -20,13 +20,18 @@ struct SettingsView: View {
                     Text("Only series with enough data for a tested model are listed. Others appear here once they qualify. Series you switch off disappear from Races, Championship and Track record.")
                 }
                 Section {
+                    Picker("Simulations per race", selection: $store.simulations) {
+                        ForEach(AppStore.simulationChoices, id: \.self) { n in
+                            Text(n.formatted()).tag(n)
+                        }
+                    }
                     Toggle(isOn: $store.tuningUnlocked) {
                         Label("Model tuning", systemImage: store.tuningUnlocked ? "lock.open" : "lock")
                     }
                 } header: {
                     Text("Advanced")
                 } footer: {
-                    Text("Adds a Tune button to each race: move the weights and the race randomness yourself, and the app re-runs 20,000 races on your phone. Your changes never affect the published predictions.")
+                    Text("Simulations: more runs give steadier percentages but take longer on the phone; 20,000 matches the published predictions. The championship is simulated on the server, 20,000 seasons.\n\nModel tuning adds a Tune button to each race: move the weights and the race randomness yourself, and the app re-runs the races on your phone. Your changes never affect the published predictions.")
                 }
                 Section {
                     NavigationLink("About and data sources") { AboutView() }
