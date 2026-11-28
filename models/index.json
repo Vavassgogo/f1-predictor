@@ -6,7 +6,7 @@
    "top1": 0.7142857142857143,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-11-28T05:11:38+00:00",
+   "generated_utc": "2026-11-28T05:28:45+00:00",
    "next_event": "Qatar Grand Prix",
    "championship": true
   },
@@ -187,6 +187,16 @@
    "races": 22,
    "fitted": true,
    "generated_utc": "2026-11-28T05:12:37+00:00",
+   "next_event": null,
+   "championship": false
+  },
+  "indycar": {
+   "name": "IndyCar Series",
+   "skill": 0.13648908567802376,
+   "top1": 0.25,
+   "races": 12,
+   "fitted": true,
+   "generated_utc": "2026-11-28T05:28:41+00:00",
    "next_event": null,
    "championship": false
   }
