@@ -29,3 +29,11 @@ MOTO3 = SeriesModel(
     weights={"form": 0.45, "constructor": 0.15, "team": 0.25, "track": 0.25, "grid": 0.25},
     bounds=_B, tau=1.7, dnf_prior=0.17, group_col="team", points_depth=15, use_overtaking=True,
 )
+
+# MotoE: one bike for everyone (Ducati V21L), short sprint-length races, two a weekend.
+MOTOE = SeriesModel(
+    id="motoe", name="MotoE", series=("motoe",),
+    weights={"form": 0.50, "team": 0.25, "track": 0.20, "grid": 0.30},
+    bounds={k: v for k, v in _B.items() if k in ("form", "team", "track", "grid")},
+    tau=1.5, dnf_prior=0.10, group_col="team", points_depth=15, use_overtaking=True,
+)

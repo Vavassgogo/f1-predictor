@@ -20,6 +20,8 @@ POINTS = {
     "f2": {"race": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], "sprint": [10, 8, 6, 5, 4, 3, 2, 1]},
 }
 POINTS["moto2"] = POINTS["moto3"] = {"race": POINTS["motogp"]["race"]}
+POINTS["motoe"] = {"race": POINTS["motogp"]["race"]}
+POINTS["dtm"] = {"race": [25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]}
 POINTS["f3"] = {"race": POINTS["f1"]["race"], "sprint": [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]}
 
 
@@ -36,12 +38,25 @@ def remaining_sessions(df: pd.DataFrame, upcoming: list[dict]) -> list[str]:
     return out
 
 
-def standings(df: pd.DataFrame, season: int, key: str = "driver") -> pd.Series:
-    """Points so far this season, from the published results."""
+def points_from_positions(cur: pd.DataFrame, table: dict) -> pd.Series:
+    """Points by finishing position, for sources that publish no points (Wikipedia
+    standings tables). Bonus points (pole, fastest lap) aren't included."""
+    def pts(row):
+        scale = table.get(row["session_type"], table["race"])
+        pos = row["position"]
+        return float(scale[int(pos) - 1]) if pd.notna(pos) and 1 <= int(pos) <= len(scale) else 0.0
+    return cur.apply(pts, axis=1)
+
+
+def standings(df: pd.DataFrame, season: int, key: str = "driver", table: dict | None = None) -> pd.Series:
+    """Points so far this season, from the published results (or from positions when
+    the source has no points and a points table is given)."""
     cur = df[df["season"] == season]
     pts = cur.get("points")
     if pts is None:
         raise ValueError("results carry no points")
+    if table and float(pts.sum()) == 0.0:
+        cur = cur.assign(points=points_from_positions(cur, table))
     if key == "driver":
         s = cur.assign(k=cur["drivers"].map(lambda d: d[0])).groupby("k")["points"].sum()
     else:
@@ -68,7 +83,7 @@ def project(model: SeriesModel, df: pd.DataFrame, weights: dict, tau: float, rem
 
     drivers = [m[0] for m in f.members]
     teams = f.teams
-    cur = standings(df, season, "driver")
+    cur = standings(df, season, "driver", table)
     start = np.array([float(cur.get(d, 0.0)) for d in drivers])
     rng = np.random.default_rng(seed)
     n = len(drivers)
@@ -98,7 +113,7 @@ def project(model: SeriesModel, df: pd.DataFrame, weights: dict, tau: float, rem
     drv.sort(key=lambda r: -r["expected_points"])
 
     # teams: their drivers' points; teams missing from the field keep their current points
-    team_now = standings(df, season, "team")
+    team_now = standings(df, season, "team", table)
     names = sorted(set(teams) | set(team_now.index))
     tt = np.zeros((sims, len(names)))
     for j, t in enumerate(names):
@@ -110,4 +125,6 @@ def project(model: SeriesModel, df: pd.DataFrame, weights: dict, tau: float, rem
            "p_position": [float((trank[:, j] == k).mean()) for k in range(1, 6)],
            "expected_points": float(tt[:, j].mean())} for j, t in enumerate(names)]
     tm.sort(key=lambda r: -r["expected_points"])
-    return {"season": season, "remaining": remaining, "sims": sims, "drivers": drv, "teams": tm}
+    estimated = float(df.loc[df["season"] == season, "points"].sum()) == 0.0
+    return {"season": season, "remaining": remaining, "sims": sims, "drivers": drv, "teams": tm,
+            "points_note": "estimated from finishing positions (bonus points not included)" if estimated else None}

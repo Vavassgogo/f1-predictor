@@ -308,7 +308,11 @@ def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40,
     nxt["event"] = upcoming[0] if upcoming else None
     champ = None
     from .championship import POINTS, project, remaining_sessions  # late import: championship imports model
-    if model.id in POINTS:
+    # Without a published schedule the remaining races are unknown: project only once
+    # the season is plainly over (no race for six weeks), never from a partial table.
+    last_date = str(df.loc[df["season"] == df["season"].max(), "date"].max() or "")
+    season_over = bool(last_date) and (dt.date.today() - dt.date.fromisoformat(last_date[:10])).days > 42
+    if model.id in POINTS and (upcoming or season_over):
         try:
             champ = project(model, df, nxt_cal["weights"], nxt_cal["tau"], remaining_sessions(df, upcoming))
         except Exception as e:  # noqa: BLE001 - the race prediction stands on its own
