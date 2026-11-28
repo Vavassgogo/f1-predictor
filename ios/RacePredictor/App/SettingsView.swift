@@ -10,9 +10,16 @@ struct SettingsView: View {
             Form {
                 Section {
                     ForEach(store.available, id: \.self) { id in
-                        Toggle(store.name(id), isOn: Binding(
+                        Toggle(isOn: Binding(
                             get: { !store.hidden.contains(id) },
-                            set: { on in if on { store.hidden.remove(id) } else { store.hidden.insert(id) } }))
+                            set: { on in if on { store.hidden.remove(id) } else { store.hidden.insert(id) } })) {
+                            Label {
+                                Text(store.name(id))
+                            } icon: {
+                                Circle().fill(SeriesColor.color(id)).frame(width: 10, height: 10)
+                            }
+                        }
+                        .tint(SeriesColor.color(id))
                     }
                 } header: {
                     Text("Series you follow")

@@ -53,9 +53,9 @@ struct ChampionshipView: View {
                         Text(store.name(id))
                             .font(.subheadline.weight(on ? .semibold : .medium))
                             .padding(.horizontal, 12).frame(minHeight: 34)
-                            .foregroundStyle(on ? Color.primary : Palette.secondaryText)
-                            .background(on ? Palette.raised : Color.clear, in: Capsule())
-                            .overlay(Capsule().strokeBorder(on ? Palette.outline : Palette.line, lineWidth: 1))
+                            .foregroundStyle(on ? SeriesColor.color(id) : Palette.secondaryText)
+                            .background(on ? SeriesColor.color(id).opacity(0.14) : Color.clear, in: Capsule())
+                            .overlay(Capsule().strokeBorder(on ? SeriesColor.color(id) : Palette.line, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])

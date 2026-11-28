@@ -95,3 +95,54 @@ extension Double {
         self < 0.005 ? "<1%" : formatted(.percent.precision(.fractionLength(0)))
     }
 }
+
+/// One colour per series so they can be told apart at a glance. Not the series'
+/// logos: a hue close to each one's own branding, kept distinct from the others.
+/// Dark mode uses it as is; light mode uses a deeper shade for contrast on white.
+enum SeriesColor {
+    static let hex: [String: UInt32] = [
+        "f1": 0xE10600, "f2": 0x00A3E0, "f3": 0x9B59D0, "f1-academy": 0xE8418C,
+        "formula-e": 0x12B5B0, "indycar": 0x5B6CFF, "super-formula": 0xC9A227,
+        "motogp": 0xD4145A, "moto2": 0x2F6FE4, "moto3": 0xF57C00, "motoe": 0x2DB84D,
+        "wec": 0x3B5BDB, "imsa": 0xE0533D, "imsa-mpc": 0xB5652F, "elms": 0x0E9F8E, "alms": 0xE58E26,
+        "nascar-cup": 0xF2C230, "nascar-oreilly": 0x43A047, "nascar-truck": 0x8E5CD9,
+        "f4-spain": 0xFF8F00, "eurocup-3": 0x00897B,
+        "supercars": 0xE53935, "btcc": 0x3F7FD9, "dtm": 0x1E88E5, "gtwc-europe": 0xF4511E,
+    ]
+
+    static func color(_ id: String) -> Color {
+        let h = hex[id] ?? fallback(id)
+        return Color(light: darker(h), dark: h)
+    }
+
+    private static func darker(_ h: UInt32) -> UInt32 {
+        let f = 0.78
+        let r = UInt32(Double((h >> 16) & 0xFF) * f), g = UInt32(Double((h >> 8) & 0xFF) * f), b = UInt32(Double(h & 0xFF) * f)
+        return (r << 16) | (g << 8) | b
+    }
+
+    /// Stable colour for a series added later without an entry above.
+    private static func fallback(_ id: String) -> UInt32 {
+        var x: UInt32 = 2166136261
+        for b in id.utf8 { x = (x ^ UInt32(b)) &* 16777619 }
+        let c = UIColor(hue: CGFloat(x % 360) / 360, saturation: 0.7, brightness: 0.9, alpha: 1)
+        var r: CGFloat = 0, g: CGFloat = 0, bl: CGFloat = 0, a: CGFloat = 0
+        c.getRed(&r, green: &g, blue: &bl, alpha: &a)
+        return (UInt32(r * 255) << 16) | (UInt32(g * 255) << 8) | UInt32(bl * 255)
+    }
+}
+
+/// Series name in its colour, small caps style, for card headers and rows.
+struct SeriesLabel: View {
+    let id: String
+    let name: String
+    var body: some View {
+        HStack(spacing: 6) {
+            Capsule().fill(SeriesColor.color(id)).frame(width: 4, height: 12)
+            Text(name.uppercased())
+                .font(.caption.weight(.bold)).tracking(0.5)
+                .foregroundStyle(SeriesColor.color(id))
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

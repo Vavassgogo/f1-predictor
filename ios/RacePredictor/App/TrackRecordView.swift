@@ -50,8 +50,11 @@ struct TrackRecordView: View {
         // The hero follows the user's own first series rather than the best score.
         if let hero = store.followed.lazy.compactMap({ id in tested.first { $0.id == id } }).first {
             Card {
-                Text("\(store.name(hero.id).uppercased()) · LAST \(hero.acc.races) RACES")
-                    .font(.caption.weight(.semibold)).tracking(0.5).foregroundStyle(Palette.secondaryText)
+                HStack(spacing: 6) {
+                    SeriesLabel(id: hero.id, name: store.name(hero.id))
+                    Text("· LAST \(hero.acc.races) RACES")
+                        .font(.caption.weight(.semibold)).tracking(0.5).foregroundStyle(Palette.secondaryText)
+                }
                 Text("\(hero.acc.winnersCalled) of \(hero.acc.races)")
                     .font(.system(size: 44, weight: .bold, design: .rounded)).monospacedDigit().padding(.top, 6)
                 Text("Our favourite won \(hero.acc.winnersCalled) of the last \(hero.acc.races) races.")
@@ -66,6 +69,7 @@ struct TrackRecordView: View {
                     if i > 0 { Divider().overlay(Palette.line) }
                     HStack(spacing: 12) {
                         Text(store.name(t.id)).font(.subheadline.weight(.semibold))
+                            .foregroundStyle(SeriesColor.color(t.id))
                             .frame(width: 104, alignment: .leading).lineLimit(1).minimumScaleFactor(0.8)
                         ProportionBar(value: t.acc.top1)
                         Text("**\(t.acc.winnersCalled)** of \(t.acc.races)")
@@ -104,6 +108,7 @@ struct TrackRecordView: View {
                         Divider().overlay(Palette.line)
                         HStack(spacing: 6) {
                             Text(store.name(t.id)).font(.footnote.weight(.semibold)).lineLimit(1)
+                                .foregroundStyle(SeriesColor.color(t.id))
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Text(t.model.accuracyBeforeQualifying.map { $0.top1.percentText } ?? (t.model.accuracy?.top1.percentText ?? "–"))
                                 .frame(width: 52, alignment: .trailing)

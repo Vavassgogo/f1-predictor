@@ -14,7 +14,7 @@ struct RacesView: View {
                     }
                     ForEach(sortedFollowed, id: \.self) { id in
                         if let m = store.models[id] {
-                            NavigationLink(value: id) { RaceCard(seriesName: store.name(id), model: m, ranked: store.ranking(id)) }
+                            NavigationLink(value: id) { RaceCard(seriesID: id, seriesName: store.name(id), model: m, ranked: store.ranking(id)) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -46,6 +46,7 @@ struct RacesView: View {
 }
 
 struct RaceCard: View {
+    let seriesID: String
     let seriesName: String
     let model: SeriesModel
     let ranked: [(entry: Entry, pWin: Double)]
@@ -55,9 +56,7 @@ struct RaceCard: View {
     var body: some View {
         Card {
             HStack(alignment: .firstTextBaseline) {
-                Text(seriesName.uppercased())
-                    .font(.caption.weight(.semibold)).tracking(0.5)
-                    .foregroundStyle(Palette.secondaryText)
+                SeriesLabel(id: seriesID, name: seriesName)
                 Spacer()
                 Text(dateText).font(.caption).foregroundStyle(Palette.secondaryText)
             }
