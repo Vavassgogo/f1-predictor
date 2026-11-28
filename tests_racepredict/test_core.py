@@ -111,3 +111,13 @@ def test_every_model_has_bounds_for_its_weights(sid):
     m = MODELS[sid]
     assert set(m.weights) == set(m.bounds)
     assert all(lo <= m.weights[k] <= hi for k, (lo, hi) in m.bounds.items())
+
+
+def test_remaining_sessions_skip_what_already_ran():
+    import pandas as pd
+    from racepredict.championship import remaining_sessions
+    df = pd.DataFrame({"season": [2026, 2026, 2026], "round": [21, 22, 22],
+                       "session_type": ["race", "sprint", "sprint"]})
+    up = [{"round": 22, "sessions": ["sprint", "race"]}, {"round": 23, "sessions": ["race"]}]
+    assert remaining_sessions(df, up) == ["race", "race"]
+    assert remaining_sessions(df, []) == []

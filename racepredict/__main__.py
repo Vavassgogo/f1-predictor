@@ -37,7 +37,7 @@ def main(argv=None) -> int:
             if df["race_key"].nunique() < 8:
                 print(f"[{sid}] only {df['race_key'].nunique()} races, skipped")
                 continue
-            out = run_series(MODELS[sid], df, n_races=a.races)
+            out = run_series(MODELS[sid], df, n_races=a.races, upcoming=ds.upcoming(sid))
         except Exception as e:  # noqa: BLE001
             print(f"[{sid}] failed: {e}", file=sys.stderr)
             traceback.print_exc(limit=3)
@@ -46,7 +46,9 @@ def main(argv=None) -> int:
         acc = out["accuracy"] or {}
         summary[sid] = {"name": out["name"], "skill": acc.get("skill"), "top1": acc.get("top1"),
                         "races": acc.get("races"), "fitted": out["calibration"]["fitted"],
-                        "generated_utc": out["generated_utc"]}
+                        "generated_utc": out["generated_utc"],
+                        "next_event": (out["next"].get("event") or {}).get("name"),
+                        "championship": bool(out.get("championship") and "error" not in out["championship"])}
         print(f"[{sid}] {time.time() - t0:.0f}s  tau={out['tau']}  weights={out['weights']}  "
               f"skill={acc.get('skill', float('nan')):.3f}  top1={acc.get('top1', float('nan')):.2f} "
               f"(uniform {acc.get('top1_uniform', float('nan')):.2f})  fitted={out['calibration']['fitted']}")

@@ -280,7 +280,8 @@ def next_race_inputs(model: SeriesModel, df: pd.DataFrame, weights: dict, tau: f
     return {"session_type": session_type, "field_from": list(keys[-1]), "classes": classes}
 
 
-def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40) -> dict:
+def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40,
+               upcoming: list[dict] | None = None) -> dict:
     """Calibrate, validate and predict: the JSON the iOS app reads for one series."""
     snaps = model.elo_snapshots(df)
     samples = build_samples(model, df, n_races=n_races, snaps=snaps)
@@ -303,6 +304,15 @@ def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40) -> dict:
         cal_pre = calibrate(model, pre)
     nxt_cal = cal_pre or cal
     nxt = next_race_inputs(model, df, nxt_cal["weights"], nxt_cal["tau"], snaps=snaps)
+    upcoming = upcoming or []
+    nxt["event"] = upcoming[0] if upcoming else None
+    champ = None
+    from .championship import POINTS, project, remaining_sessions  # late import: championship imports model
+    if model.id in POINTS:
+        try:
+            champ = project(model, df, nxt_cal["weights"], nxt_cal["tau"], remaining_sessions(df, upcoming))
+        except Exception as e:  # noqa: BLE001 - the race prediction stands on its own
+            champ = {"error": str(e)}
     return {
         "model": model.id, "name": model.name, "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "seasons": sorted(int(s) for s in df["season"].unique()), "races_in_history": int(df["race_key"].nunique()),
@@ -320,4 +330,5 @@ def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40) -> dict:
                           "'accuracy_before_qualifying' uses recent qualifying form instead."),
         "points_depth": model.points_depth, "notes": model.notes,
         "next": nxt,
+        "championship": champ,
     }

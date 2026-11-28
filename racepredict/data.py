@@ -47,6 +47,11 @@ class Dataset:
         cal = self._get(f"{series}/{season}/calendar.json")
         return cal["events"] if cal else []
 
+    def upcoming(self, series: str) -> list[dict]:
+        """Events still to run this season, where the source publishes a schedule."""
+        up = self._get(f"{series}/upcoming.json")
+        return up["events"] if up else []
+
     def session(self, series: str, season: int, event_id: str, session_id: str) -> dict | None:
         return self._get(f"{series}/{season}/{event_id}/{session_id}.json")
 
@@ -86,7 +91,7 @@ def _rows(season: int, ev: dict, s: dict, data: dict) -> list[dict]:
             "dnf": int(status.startswith("dnf") or status == "dsq"),
             "dnf_mech": int(status == "dnf_mechanical"),
             "dnf_acc": int(status == "dnf_accident"),
-            "grid": r.get("grid"), "laps": r.get("laps"),
+            "grid": r.get("grid"), "laps": r.get("laps"), "points": r.get("points") or 0.0,
         })
     return out
 
@@ -94,7 +99,7 @@ def _rows(season: int, ev: dict, s: dict, data: dict) -> list[dict]:
 def frame(rows: list[dict]) -> pd.DataFrame:
     cols = ["season", "round", "date", "event_id", "circuit_id", "session", "session_type", "car_class",
             "entry", "number", "drivers", "driver_names", "team", "constructor", "position", "status",
-            "dnf", "dnf_mech", "dnf_acc", "grid", "laps"]
+            "dnf", "dnf_mech", "dnf_acc", "grid", "laps", "points"]
     df = pd.DataFrame(rows, columns=cols)
     if df.empty:
         return df
