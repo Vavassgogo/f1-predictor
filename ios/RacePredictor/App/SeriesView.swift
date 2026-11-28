@@ -14,17 +14,23 @@ final class SeriesViewModel {
     var computing = false
     private var recomputeTask: Task<Void, Never>?
 
-    init(seriesID: String) { self.seriesID = seriesID }
+    init(seriesID: String, initial: SeriesModel? = nil) {
+        self.seriesID = seriesID
+        if let initial { apply(initial) }
+    }
+
+    private func apply(_ m: SeriesModel) {
+        model = m
+        calibration = m.nextRaceCalibration
+        if selectedClass.isEmpty || !m.next.classes.contains(where: { $0.name == selectedClass }) {
+            selectedClass = m.next.classes.first?.name ?? ""
+        }
+    }
 
     @MainActor
     func load() async {
         do {
-            let m = try await ModelClient().model(seriesID)
-            model = m
-            calibration = m.nextRaceCalibration
-            if selectedClass.isEmpty || !m.next.classes.contains(where: { $0.name == selectedClass }) {
-                selectedClass = m.next.classes.first?.name ?? ""
-            }
+            apply(try await ModelClient().model(seriesID))
             recompute()
         } catch {
             self.error = "Couldn't load this series. Pull to refresh."
@@ -67,12 +73,13 @@ final class SeriesViewModel {
 
 struct SeriesView: View {
     let seriesID: String
+    @Environment(AppStore.self) private var store
     @State private var vm: SeriesViewModel
     @State private var showTune = false
 
-    init(seriesID: String) {
+    init(seriesID: String, initial: SeriesModel? = nil) {
         self.seriesID = seriesID
-        _vm = State(initialValue: SeriesViewModel(seriesID: seriesID))
+        _vm = State(initialValue: SeriesViewModel(seriesID: seriesID, initial: initial))
     }
 
     var body: some View {
@@ -90,7 +97,7 @@ struct SeriesView: View {
                     ForEach(vm.rows) { row in EntryRow(row: row) }
                 } header: {
                     HStack {
-                        Text("Next race · before qualifying")
+                        Text((m.next.event?.name.replacingOccurrences(of: " Of ", with: " of ") ?? "Next race") + " · before qualifying")
                         Spacer()
                         if vm.computing { ProgressView().controlSize(.mini) }
                     }
@@ -99,29 +106,35 @@ struct SeriesView: View {
                 }
                 Section {
                     NavigationLink { AccuracyView(model: m) } label: {
-                        Label("How accurate is this model?", systemImage: "chart.xyaxis.line")
+                        Label("Track record of this model", systemImage: "chart.xyaxis.line")
                     }
                 }
             }
         }
         .navigationTitle(vm.model?.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        .scrollContentBackground(.hidden)
+        .background(Palette.background)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showTune = true } label: {
-                    Label("Tune", systemImage: vm.isTuned ? "slider.horizontal.below.square.filled.and.square" : "slider.horizontal.3")
+            // Tuning is an extra the user unlocks in Settings.
+            if store.tuningUnlocked {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showTune = true } label: {
+                        Label("Tune", systemImage: vm.isTuned ? "slider.horizontal.below.square.filled.and.square" : "slider.horizontal.3")
+                    }
+                    .disabled(vm.model == nil)
                 }
-                .disabled(vm.model == nil)
             }
         }
         .sheet(isPresented: $showTune) { TuneView(vm: vm).presentationDetents([.medium, .large]) }
-        .task { await vm.load() }
+        .task { if vm.model == nil { await vm.load() } else { vm.recompute() } }
         .refreshable { await vm.load() }
         .overlay { if vm.model == nil && vm.error == nil { ProgressView() } }
     }
 
     private func footer(_ m: SeriesModel) -> String {
         var s = "The field is the one from the most recent race. 20,000 simulated races"
+        if let d = m.next.event?.day { s = "Race on \(d.formatted(date: .abbreviated, time: .omitted)). " + s }
         if vm.isTuned { s += " with your tuned settings" }
         s += ". Updated \(m.generatedUTC.prefix(10))."
         return s
@@ -161,7 +174,7 @@ struct EntryRow: View {
 
     private func pct(_ p: Double) -> some View {
         Text(p < 0.005 ? "<1%" : p.formatted(.percent.precision(.fractionLength(0))))
-            .foregroundStyle(p >= 0.2 ? Color.orange : .primary)
+            .foregroundStyle(p >= 0.2 ? Palette.accent : .primary)
     }
 }
 

@@ -1,0 +1,20 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="cp3"><rect width="1024" height="1024" rx="230"/></clipPath></defs><g clip-path="url(#cp3)"><rect width="1024" height="1024" fill="#0E0E11"/><rect x="60" y="300" width="904" height="72" rx="16" fill="#1E1E23"/>
+<rect x="132" y="372" width="80" height="320" rx="30" fill="#18181C"/><rect x="302" y="372" width="80" height="320" rx="30" fill="#18181C"/><rect x="472" y="372" width="80" height="320" rx="30" fill="#18181C"/><rect x="642" y="372" width="80" height="320" rx="30" fill="#18181C"/><rect x="812" y="372" width="80" height="320" rx="30" fill="#18181C"/>
+<clipPath id="l0"><circle cx="172" cy="520" r="66"/></clipPath>
+<circle cx="172" cy="520" r="66" fill="#2A1513"/>
+<rect x="106" y="465" width="132" height="121" fill="#E0503F" clip-path="url(#l0)"/>
+<circle cx="172" cy="520" r="66" fill="none" stroke="#000" stroke-opacity="0.5" stroke-width="6"/><clipPath id="l1"><circle cx="342" cy="520" r="66"/></clipPath>
+<circle cx="342" cy="520" r="66" fill="#2A1513"/>
+<rect x="276" y="494" width="132" height="92" fill="#E0503F" clip-path="url(#l1)"/>
+<circle cx="342" cy="520" r="66" fill="none" stroke="#000" stroke-opacity="0.5" stroke-width="6"/><clipPath id="l2"><circle cx="512" cy="520" r="66"/></clipPath>
+<circle cx="512" cy="520" r="66" fill="#2A1513"/>
+<rect x="446" y="523" width="132" height="63" fill="#E0503F" clip-path="url(#l2)"/>
+<circle cx="512" cy="520" r="66" fill="none" stroke="#000" stroke-opacity="0.5" stroke-width="6"/><clipPath id="l3"><circle cx="682" cy="520" r="66"/></clipPath>
+<circle cx="682" cy="520" r="66" fill="#2A1513"/>
+<rect x="616" y="546" width="132" height="40" fill="#E0503F" clip-path="url(#l3)"/>
+<circle cx="682" cy="520" r="66" fill="none" stroke="#000" stroke-opacity="0.5" stroke-width="6"/><clipPath id="l4"><circle cx="852" cy="520" r="66"/></clipPath>
+<circle cx="852" cy="520" r="66" fill="#2A1513"/>
+<rect x="786" y="568" width="132" height="18" fill="#E0503F" clip-path="url(#l4)"/>
+<circle cx="852" cy="520" r="66" fill="none" stroke="#000" stroke-opacity="0.5" stroke-width="6"/>
+<path d="M 120 800 H 904" stroke="#2A2A31" stroke-width="10" stroke-linecap="round"/>
+<path d="M 120 800 H 640" stroke="#E9A273" stroke-width="10" stroke-linecap="round"/></g></svg>

@@ -3,6 +3,16 @@
 SwiftUI app, iOS 17+. The logic lives in `Packages/PredictorCore` (a Swift package that
 also builds and tests on Linux); `App/` holds the screens.
 
+## Screens
+
+- **Races**: the next race of every followed series, with the predicted winner (number, name, win chance) on the card.
+- **Championship**: drivers' and teams' title chances, from the current points plus the remaining races simulated.
+- **Track record**: how often the favourite won on races the model had not seen. *Simple* shows counts, *Detailed* adds percentages, chance and a 0–100 score, plus a calibration chart per series.
+- **Settings**: follow or hide series (only series with a tested model are listed), and unlock model tuning, which is off by default.
+
+The interface follows the iPhone's appearance: dark by default, light when the phone is set to Light.
+The app icon is `Design/icons/predictor_dark.svg`; the light variants are spares.
+
 ## Build on a Mac
 
 ```bash

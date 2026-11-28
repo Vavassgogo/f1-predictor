@@ -12,10 +12,13 @@ public struct ModelSummary: Codable, Sendable, Hashable {
     public let races: Int?
     public let fitted: Bool
     public let generatedUTC: String
+    public let nextEvent: String?
+    public let championship: Bool?
 
     enum CodingKeys: String, CodingKey {
-        case name, skill, top1, races, fitted
+        case name, skill, top1, races, fitted, championship
         case generatedUTC = "generated_utc"
+        case nextEvent = "next_event"
     }
 }
 
@@ -40,9 +43,10 @@ public struct SeriesModel: Codable, Sendable {
     public let pointsDepth: Int
     public let notes: String?
     public let next: NextRace
+    public let championship: Championship?
 
     enum CodingKeys: String, CodingKey {
-        case model, name, seasons, weights, bounds, tau, calibration, accuracy, notes, next
+        case model, name, seasons, weights, bounds, tau, calibration, accuracy, notes, next, championship
         case generatedUTC = "generated_utc"
         case racesInHistory = "races_in_history"
         case defaultWeights = "default_weights"
@@ -62,6 +66,9 @@ public struct SeriesModel: Codable, Sendable {
 
     /// Accuracy that matches what the app shows by default (before qualifying).
     public var headlineAccuracy: Accuracy? { accuracyBeforeQualifying ?? accuracy }
+
+    /// The favourite for the next race (first class), as published.
+    public var favourite: Entry? { next.classes.first?.entries.max { $0.pWin < $1.pWin } }
 
     /// Feature names in a stable display order.
     public var featureOrder: [String] {
@@ -107,6 +114,13 @@ public struct Accuracy: Codable, Sendable {
     }
 }
 
+extension Accuracy {
+    /// Races where the model's favourite won, out of `races`.
+    public var winnersCalled: Int { Int((top1 * Double(races)).rounded()) }
+    /// What picking an entrant at random would have scored over the same races.
+    public var winnersByChance: Double { top1Uniform * Double(races) }
+}
+
 public struct ReliabilityBin: Codable, Sendable, Hashable {
     public let meanPred: Double
     public let obsFreq: Double
@@ -122,10 +136,85 @@ public struct ReliabilityBin: Codable, Sendable, Hashable {
 public struct NextRace: Codable, Sendable {
     public let sessionType: String
     public let classes: [ClassField]
+    /// The next scheduled event, when the series publishes its schedule.
+    public let event: UpcomingEvent?
 
     enum CodingKeys: String, CodingKey {
-        case classes
+        case classes, event
         case sessionType = "session_type"
+    }
+}
+
+public struct UpcomingEvent: Codable, Sendable, Hashable {
+    public let round: Int?
+    public let name: String
+    /// ISO date (yyyy-MM-dd) of the main race.
+    public let date: String
+    public let circuit: String?
+    public let country: String?
+    public let sessions: [String]?
+
+    public var day: Date? {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.date(from: date)
+    }
+}
+
+/// Season projection: points so far plus the remaining sessions, simulated.
+/// Every field is optional because a failed projection is published as {"error": ...}.
+public struct Championship: Codable, Sendable {
+    public let season: Int?
+    public let remaining: [String]?
+    public let sims: Int?
+    public let drivers: [ChampionshipDriver]?
+    public let teams: [ChampionshipTeam]?
+    public let error: String?
+
+    public var isUsable: Bool { error == nil && !(drivers ?? []).isEmpty }
+    /// No sessions left, or the title can no longer change hands in any simulation.
+    public var driversDecided: Bool { (drivers?.first?.pChampion ?? 0) > 0.9995 }
+    public var teamsDecided: Bool { (teams?.first?.pChampion ?? 0) > 0.9995 }
+}
+
+public struct ChampionshipDriver: Codable, Sendable, Identifiable, Hashable {
+    public let id: String
+    public let name: String
+    public let number: String
+    public let team: String
+    public let pointsNow: Double
+    public let pChampion: Double
+    public let pTop3: Double
+    public let pPosition: [Double]
+    public let expectedPoints: Double
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, number, team
+        case pointsNow = "points_now"
+        case pChampion = "p_champion"
+        case pTop3 = "p_top3"
+        case pPosition = "p_position"
+        case expectedPoints = "expected_points"
+    }
+}
+
+public struct ChampionshipTeam: Codable, Sendable, Identifiable, Hashable {
+    public var id: String { team }
+    public let team: String
+    public let pointsNow: Double
+    public let pChampion: Double
+    public let pPosition: [Double]
+    public let expectedPoints: Double
+
+    enum CodingKeys: String, CodingKey {
+        case team
+        case pointsNow = "points_now"
+        case pChampion = "p_champion"
+        case pPosition = "p_position"
+        case expectedPoints = "expected_points"
     }
 }
 

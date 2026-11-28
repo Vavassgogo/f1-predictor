@@ -3,90 +3,92 @@ import PredictorCore
 
 @main
 struct RacePredictorApp: App {
+    @State private var store = AppStore()
+
     var body: some Scene {
         WindowGroup {
-            SeriesListView()
-                .preferredColorScheme(.dark)
-                .tint(.orange)
+            RootView()
+                .environment(store)
+                .tint(Palette.accent)
+                .task { await store.load() }
         }
     }
 }
 
-/// Loads `models/index.json` and lists every series with its headline accuracy.
+/// Everything the tabs share: the published models, which series the user
+/// follows, and whether model tuning has been unlocked.
 @Observable
-final class SeriesListModel {
-    var summaries: [(id: String, summary: ModelSummary)] = []
+final class AppStore {
+    var summaries: [String: ModelSummary] = [:]
+    var models: [String: SeriesModel] = [:]
     var error: String?
     var loading = false
+
+    /// Series the user switched off. New series appear followed by default.
+    var hidden: Set<String> {
+        didSet { UserDefaults.standard.set(Array(hidden), forKey: "hiddenSeries") }
+    }
+    /// Model tuning is an extra; it stays locked until the user turns it on.
+    var tuningUnlocked: Bool {
+        didSet { UserDefaults.standard.set(tuningUnlocked, forKey: "tuningUnlocked") }
+    }
+
     private let client = ModelClient()
+
+    init() {
+        hidden = Set(UserDefaults.standard.stringArray(forKey: "hiddenSeries") ?? [])
+        tuningUnlocked = UserDefaults.standard.bool(forKey: "tuningUnlocked")
+    }
+
+    private static let order = ["f1", "f2", "f3", "f1-academy", "indycar", "formula-e", "super-formula",
+                                "motogp", "moto2", "moto3", "wec", "imsa", "elms", "alms",
+                                "nascar-cup", "nascar-oreilly", "nascar-truck"]
+
+    /// Every series with a published, tested model, in a fixed order.
+    var available: [String] {
+        summaries.keys.sorted { a, b in
+            let ia = Self.order.firstIndex(of: a) ?? Int.max, ib = Self.order.firstIndex(of: b) ?? Int.max
+            return ia == ib ? a < b : ia < ib
+        }
+    }
+
+    var followed: [String] { available.filter { !hidden.contains($0) } }
+
+    func name(_ id: String) -> String { summaries[id]?.name ?? id }
 
     @MainActor
     func load() async {
         loading = true
         defer { loading = false }
         do {
-            let idx = try await client.index()
-            summaries = idx.models.map { ($0.key, $0.value) }.sorted { $0.summary.name < $1.summary.name }
+            summaries = try await client.index().models
             error = nil
         } catch {
-            self.error = "Couldn't load the models. Check your connection and pull to refresh."
+            self.error = "Couldn't load the predictions. Check your connection and pull to refresh."
+            return
+        }
+        await withTaskGroup(of: (String, SeriesModel?).self) { group in
+            for id in summaries.keys {
+                group.addTask { [client] in (id, try? await client.model(id)) }
+            }
+            for await (id, m) in group {
+                if let m { models[id] = m }
+            }
         }
     }
 }
 
-struct SeriesListView: View {
-    @State private var model = SeriesListModel()
-
+struct RootView: View {
     var body: some View {
-        NavigationStack {
-            List {
-                if let error = model.error {
-                    Text(error).foregroundStyle(.secondary)
-                }
-                Section {
-                    ForEach(model.summaries, id: \.id) { item in
-                        NavigationLink(value: item.id) {
-                            SeriesRow(summary: item.summary)
-                        }
-                    }
-                } footer: {
-                    Text("Skill compares the model's win probabilities with picking at random, on races it wasn't fitted on. 0% means no better than random.")
-                }
-            }
-            .navigationTitle("Race Predictor")
-            .navigationDestination(for: String.self) { SeriesView(seriesID: $0) }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink { AboutView() } label: { Image(systemName: "info.circle") }
-                }
-            }
-            .overlay { if model.loading && model.summaries.isEmpty { ProgressView() } }
-            .task { await model.load() }
-            .refreshable { await model.load() }
-        }
-    }
-}
-
-struct SeriesRow: View {
-    let summary: ModelSummary
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(summary.name).font(.headline)
-                if let races = summary.races {
-                    Text("Tested on \(races) recent races").font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            Spacer()
-            if let skill = summary.skill {
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(skill, format: .percent.precision(.fractionLength(0)))
-                        .font(.headline.monospacedDigit())
-                        .foregroundStyle(skill > 0.15 ? Color.green : skill > 0.05 ? Color.orange : Color.secondary)
-                    Text("skill").font(.caption2).foregroundStyle(.secondary)
-                }
-            }
+        TabView {
+            RacesView()
+                .tabItem { Label("Races", systemImage: "flag.checkered") }
+            ChampionshipView()
+                .tabItem { Label("Championship", systemImage: "trophy") }
+            TrackRecordView()
+                .tabItem { Label("Track record", systemImage: "chart.bar") }
+            SettingsView()
+                .tabItem { Label("Settings", systemImage: "gearshape") }
         }
     }
 }
@@ -96,7 +98,8 @@ struct AboutView: View {
         List {
             Section("How it works") {
                 Text("Each series has its own model. Every competitor gets a strength from an Elo rating plus recent form, team or constructor form, track history and qualifying pace, with weights fitted to that series' own results. The race is then simulated 20,000 times; retirements are simulated separately.")
-                Text("The weights and the race randomness are refitted twice a week. You can move them yourself under Tune, and the app re-runs the simulation on your phone.")
+                Text("The championship plays the remaining races of the season the same way, thousands of times, and adds the points to the current standings.")
+                Text("Everything is refitted twice a week. If you unlock model tuning in Settings, you can move the weights yourself and the app re-runs the simulation on your phone.")
             }
             Section("Data") {
                 Text("Results come from Jolpica-F1, the motogp.com results API, NASCAR's results feed, Al Kamel Systems timing and Wikipedia season articles (CC BY-SA 4.0).")

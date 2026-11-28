@@ -22,18 +22,18 @@ struct AccuracyView: View {
             }
             if let a = accuracy {
                 Section {
-                    metric("Winner picked", value: a.top1, versus: a.top1Uniform, note: "how often the favourite won")
-                    metric("Skill", value: a.skill, versus: 0, note: "win probabilities vs. a random pick (Brier score)")
-                    LabeledContent("Races tested", value: "\(a.races)")
+                    LabeledContent("Winners called", value: "\(a.winnersCalled) of \(a.races)")
+                    metric("Favourite won", value: a.top1, versus: a.top1Uniform, note: "how often the model's favourite won")
+                    LabeledContent("Score", value: "\(Int((max(a.skill, 0) * 100).rounded())) / 100")
                 } footer: {
-                    Text(model.accuracyNote ?? "")
+                    Text("Score compares the win chances with picking at random: 0 is no better than chance, 100 is perfect. Tested on recent races the model was not fitted on.")
                 }
                 Section {
                     Chart {
                         ForEach(a.reliability, id: \.self) { bin in
                             PointMark(x: .value("Predicted", bin.meanPred), y: .value("Happened", bin.obsFreq))
                                 .symbolSize(min(Double(bin.count) * 2, 300))
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(Palette.accent)
                         }
                         // perfect-calibration diagonal
                         LineMark(x: .value("Predicted", 0.0), y: .value("Happened", 0.0))
@@ -47,7 +47,7 @@ struct AccuracyView: View {
                     .chartYAxisLabel("How often it happened")
                     .frame(height: 260)
                 } header: {
-                    Text("Calibration")
+                    Text("Are the percentages honest?")
                 } footer: {
                     Text("Each dot groups predictions of a similar size. On the diagonal, a 30% chance came true about 30% of the time. Bigger dots hold more predictions.")
                 }
@@ -60,7 +60,7 @@ struct AccuracyView: View {
                 Text(model.calibration.reason).font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .navigationTitle("Accuracy")
+        .navigationTitle(model.name)
     }
 
     private func metric(_ title: String, value: Double, versus: Double, note: String) -> some View {

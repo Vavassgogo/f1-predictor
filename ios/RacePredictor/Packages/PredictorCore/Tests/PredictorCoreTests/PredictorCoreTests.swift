@@ -17,6 +17,27 @@ final class PredictorCoreTests: XCTestCase {
         XCTAssertGreaterThan(imsa.next.classes.count, 1)       // multi-class
     }
 
+    func testDecodesChampionshipAndNextEvent() throws {
+        let m = try fixture("motogp")
+        let c = try XCTUnwrap(m.championship)
+        XCTAssertTrue(c.isUsable)
+        let drivers = try XCTUnwrap(c.drivers)
+        XCTAssertEqual(drivers.map(\.pChampion).reduce(0, +), 1, accuracy: 1e-6)
+        XCTAssertEqual(try XCTUnwrap(c.teams).map(\.pChampion).reduce(0, +), 1, accuracy: 1e-6)
+        let ev = try XCTUnwrap(m.next.event)
+        XCTAssertNotNil(ev.day)
+        XCTAssertNotNil(m.favourite)
+        let a = try XCTUnwrap(m.accuracy)
+        XCTAssertEqual(a.winnersCalled, Int((a.top1 * Double(a.races)).rounded()))
+        // Older files without a championship still decode.
+        XCTAssertNil(try fixture("imsa").championship)
+    }
+
+    func testFailedProjectionDecodes() throws {
+        let c = try JSONDecoder().decode(Championship.self, from: Data(#"{"error":"no points"}"#.utf8))
+        XCTAssertFalse(c.isUsable)
+    }
+
     func testSimulatorMatchesExactWinProbabilities() {
         let theta = [1.0, 0.5, 0.0, -0.5, -1.0]
         let exact = Simulator.winProbabilities(theta: theta, tau: 1.2)
