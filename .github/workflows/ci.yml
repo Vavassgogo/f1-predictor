@@ -26,4 +26,4 @@ jobs:
       - name: Lint (non-blocking)
         run: ruff check . || true
       - name: Run tests
-        run: python -m pytest tests/ -q
+        run: python -m pytest tests/ tests_racepredict/ -q

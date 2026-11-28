@@ -1,0 +1,53 @@
+name: Calibrate series models
+
+on:
+  schedule:
+    # After the motorsport-data builds (Mon/Wed 06:17 UTC, a few hours at most).
+    - cron: "41 12 * * 1"
+    - cron: "41 12 * * 3"
+  workflow_dispatch:
+    inputs:
+      series:
+        description: "Series ids, space separated (blank = all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: models
+  cancel-in-progress: false
+
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install "numpy>=1.24,<3" "pandas>=2,<3" pytest
+      - name: Test
+        run: python -m pytest tests_racepredict/ -q
+      - name: Calibrate, backtest and predict every series
+        env:
+          SERIES: ${{ inputs.series }}
+        run: |
+          args=""
+          [ -n "$SERIES" ] && args="--series $SERIES"
+          python -m racepredict --data https://vavassgogo.github.io/motorsport-data --out site/models $args
+          touch site/.nojekyll
+      - name: Publish to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          publish_branch: gh-pages
+          keep_files: true
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit_message: "Model update"
