@@ -98,15 +98,20 @@ struct ChampionshipView: View {
         Card {
             if teams {
                 ForEach(Array((c.teams ?? []).prefix(10).enumerated()), id: \.element.id) { i, t in
-                    row(rank: i + 1, number: nil, name: t.team, sub: nil, points: t.pointsNow, p: t.pChampion, first: i == 0)
+                    row(rank: t.securedPosition ?? i + 1, number: nil, name: t.team, sub: nil, points: t.pointsNow, p: t.pChampion,
+                        secured: t.securedPosition != nil, first: i == 0)
                 }
             } else {
                 ForEach(Array((c.drivers ?? []).prefix(10).enumerated()), id: \.element.id) { i, d in
-                    row(rank: i + 1, number: d.number, name: d.name, sub: d.team, points: d.pointsNow, p: d.pChampion, first: i == 0)
+                    row(rank: d.securedPosition ?? i + 1, number: d.number, name: d.name, sub: d.team, points: d.pointsNow,
+                        p: d.pChampion, secured: d.securedPosition != nil, first: i == 0)
                 }
             }
         }
+        let anyLocked = teams ? (c.teams ?? []).contains { $0.securedPosition != nil }
+                              : (c.drivers ?? []).contains { $0.securedPosition != nil }
         footnote(["Ordered by expected final points. Chances under 1% are shown as <1%.",
+                  anyLocked ? "A lock means that place is secured: no result in the races left can change it." : nil,
                   c.pointsNote ?? t?.pointsNote, t?.note])
     }
 
@@ -255,12 +260,20 @@ struct ChampionshipView: View {
         }
     }
 
-    private func row(rank: Int, number: String?, name: String, sub: String?, points: Double, p: Double, first: Bool) -> some View {
+    private func row(rank: Int, number: String?, name: String, sub: String?, points: Double, p: Double,
+                     secured: Bool = false, first: Bool) -> some View {
         VStack(spacing: 0) {
             if !first { Divider().overlay(Palette.line) }
             HStack(spacing: 10) {
                 Text("\(rank)").font(.subheadline.weight(.semibold)).monospacedDigit()
                     .foregroundStyle(Palette.secondaryText).frame(width: 20, alignment: .leading)
+                    .overlay(alignment: .topTrailing) {
+                        if secured {
+                            Image(systemName: "lock.fill").font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(Palette.positive).offset(x: 6, y: -4)
+                                .accessibilityLabel("position \(rank) secured")
+                        }
+                    }
                 if let number { NumberBadge(number: number, size: 32) }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)

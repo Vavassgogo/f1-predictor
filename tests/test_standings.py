@@ -60,3 +60,11 @@ def test_published_schedule_decides_the_status():
     nxt = [{"round": 1, "sessions": ["race"]}]
     assert season_status(df, nxt, today=today, schedule={"known": True, "season": 2027})["status"] == "final"
     assert season_status(df, nxt, today=today, schedule={"known": True, "season": 2026})["status"] == "in_progress"
+
+
+def test_secured_positions_need_a_margin_bigger_than_the_points_left():
+    from racepredict.championship import secured_positions
+    pts = {"ant": 427, "ver": 316, "rus": 282, "lec": 280, "nor": 250}
+    locked = secured_positions(pts, 25)
+    assert locked == {"ant": 1, "ver": 2, "nor": 5}     # Russell and Leclerc can still swap
+    assert secured_positions({"a": 100, "b": 75}, 25) == {}   # a tie would go to countback

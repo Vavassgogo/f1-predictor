@@ -187,8 +187,12 @@ public struct Championship: Codable, Sendable {
 
     public var isUsable: Bool { error == nil && !(drivers ?? []).isEmpty }
     /// No sessions left, or the title can no longer change hands in any simulation.
-    public var driversDecided: Bool { (drivers?.first?.pChampion ?? 0) > 0.9995 }
-    public var teamsDecided: Bool { (teams?.first?.pChampion ?? 0) > 0.9995 }
+    public var driversDecided: Bool {
+        drivers?.first?.securedPosition == 1 || (drivers?.first?.pChampion ?? 0) > 0.9995
+    }
+    public var teamsDecided: Bool {
+        teams?.first?.securedPosition == 1 || (teams?.first?.pChampion ?? 0) > 0.9995
+    }
 }
 
 /// `standings` in models/{series}.json (racepredict/championship.py: table_standings).
@@ -258,6 +262,8 @@ public struct ChampionshipDriver: Codable, Sendable, Identifiable, Hashable {
     public let pTop3: Double
     public let pPosition: [Double]
     public let expectedPoints: Double
+    /// Final place, when no result in the remaining races can change it.
+    public let securedPosition: Int?
 
     enum CodingKeys: String, CodingKey {
         case id, name, number, team
@@ -266,6 +272,7 @@ public struct ChampionshipDriver: Codable, Sendable, Identifiable, Hashable {
         case pTop3 = "p_top3"
         case pPosition = "p_position"
         case expectedPoints = "expected_points"
+        case securedPosition = "secured_position"
     }
 }
 
@@ -276,6 +283,7 @@ public struct ChampionshipTeam: Codable, Sendable, Identifiable, Hashable {
     public let pChampion: Double
     public let pPosition: [Double]
     public let expectedPoints: Double
+    public let securedPosition: Int?
 
     enum CodingKeys: String, CodingKey {
         case team
@@ -283,6 +291,7 @@ public struct ChampionshipTeam: Codable, Sendable, Identifiable, Hashable {
         case pChampion = "p_champion"
         case pPosition = "p_position"
         case expectedPoints = "expected_points"
+        case securedPosition = "secured_position"
     }
 }
 

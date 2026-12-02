@@ -159,8 +159,48 @@ def project(model: SeriesModel, df: pd.DataFrame, weights: dict, tau: float, rem
            "expected_points": float(tt[:, j].mean())} for j, t in enumerate(names)]
     tm.sort(key=lambda r: -r["expected_points"])
     estimated = float(df.loc[df["season"] == season, "points"].sum()) == 0.0
+    # Positions that can no longer change, worked out from the points alone. Only on
+    # published points (estimated ones miss bonuses) and while races remain.
+    if remaining and not estimated:
+        gain = max_gain(model.id, remaining, table)
+        locked = secured_positions(dict(cur), gain)
+        for r in drv:
+            r["secured_position"] = locked.get(r["id"])
+        tlocked = secured_positions(dict(team_now), max_gain(model.id, remaining, table, cars=2))
+        for r in tm:
+            r["secured_position"] = tlocked.get(r["team"])
     return {"season": season, "remaining": remaining, "sims": sims, "drivers": drv, "teams": tm,
             "points_note": "estimated from finishing positions (bonus points not included)" if estimated else None}
+
+
+# Extra points a race can carry beyond the finishing order (pole, fastest lap, laps led),
+# counted generously so a position is never called secured when it isn't.
+BONUS = {"indycar": 4, "formula-e": 4, "super-formula": 3, "btcc": 3, "dtm": 3, "f2": 3, "f3": 3,
+         "f1-academy": 3, "f4-spain": 3, "eurocup-3": 3, "supercars": 0, "nascar-cup": 15,
+         "nascar-oreilly": 15, "nascar-truck": 15}
+
+
+def max_gain(series: str, remaining: list[str], table: dict, cars: int = 1) -> float:
+    """Most points one driver (cars=1) or one team (cars=2) can still add."""
+    total = 0.0
+    for typ in remaining:
+        scale = sorted(table.get(typ, table["race"]), reverse=True)
+        total += sum(scale[:cars]) + BONUS.get(series, 0) * cars
+    return total
+
+
+def secured_positions(points: dict, gain: float) -> dict:
+    """id -> final position, for those whose place can't change whatever happens: nobody
+    below can reach them and they can't reach anyone above. Ties go to countback, so a
+    position needs a strict margin."""
+    order = sorted(points.items(), key=lambda kv: -kv[1])
+    out = {}
+    for k, (who, pts) in enumerate(order):
+        safe_above = k == 0 or pts + gain < order[k - 1][1]
+        safe_below = k == len(order) - 1 or order[k + 1][1] + gain < pts
+        if safe_above and safe_below:
+            out[who] = k + 1
+    return out
 
 
 # --- standings for every series --------------------------------------------------
