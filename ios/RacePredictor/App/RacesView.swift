@@ -96,9 +96,11 @@ struct RaceCard: View {
         }
     }
 
-    /// No race left this season according to the published projection.
+    /// No race left this season: the standings say so, or the projection has nothing left to run.
     private var seasonOver: Bool {
-        model.next.event == nil && model.championship?.isUsable == true && (model.championship?.remaining ?? []).isEmpty
+        guard model.next.event == nil else { return false }
+        if let t = model.standings, t.error == nil { return t.isFinal }
+        return model.championship?.isUsable == true && (model.championship?.remaining ?? []).isEmpty
     }
 
     private var eventText: String {

@@ -33,6 +33,20 @@ final class PredictorCoreTests: XCTestCase {
         XCTAssertNil(try fixture("imsa").championship)
     }
 
+    func testStandingsPerClass() throws {
+        let imsa = try fixture("imsa")
+        XCTAssertNil(imsa.championship)                 // several classes: no single title projection
+        let t = try XCTUnwrap(imsa.standings)
+        XCTAssertTrue(t.isUsable)
+        XCTAssertGreaterThan(t.usableClasses.count, 1)
+        XCTAssertEqual(t.teamsLabel, "Cars")
+        for c in t.usableClasses {
+            XCTAssertEqual(c.drivers.map(\.points), c.drivers.map(\.points).sorted(by: >))
+        }
+        // Files from before standings existed still decode.
+        XCTAssertNil(try fixture("motogp").standings)
+    }
+
     func testFailedProjectionDecodes() throws {
         let c = try JSONDecoder().decode(Championship.self, from: Data(#"{"error":"no points"}"#.utf8))
         XCTAssertFalse(c.isUsable)

@@ -1,0 +1,53 @@
+"""Standings tables and season status for series without a published schedule."""
+from __future__ import annotations
+
+import datetime as dt
+
+import pandas as pd
+
+from racepredict.championship import season_status, shared_rows, table_standings
+
+
+def _rows(season, rnd, date, cls, finishers, event="01-x"):
+    out = []
+    for pos, (num, crew, team) in enumerate(finishers, start=1):
+        out.append({"season": season, "round": rnd, "date": date, "event_id": event, "session": "race",
+                    "session_type": "race", "car_class": cls, "number": num, "drivers": tuple(crew),
+                    "driver_names": tuple(c.title() for c in crew), "team": team, "position": float(pos),
+                    "points": 0.0, "race_key": (season, rnd, "race")})
+    return out
+
+
+def _multiclass():
+    rows = []
+    for rnd, date in [(1, "2026-03-01"), (2, "2026-04-01")]:
+        rows += _rows(2026, rnd, date, "GTP", [("7", ["a", "b"], "Porsche"), ("40", ["c", "d"], "Cadillac")])
+        rows += _rows(2026, rnd, date, "GTD", [("57", ["e", "f"], "Winward"), ("96", ["g", "h"], "Turner")])
+    return pd.DataFrame(rows)
+
+
+def test_multiclass_tables_per_class_with_crews_and_cars():
+    t = table_standings(_multiclass(), "imsa", 2026)
+    assert [c["class"] for c in t["classes"]] == ["GTP", "GTD"]
+    gtp = t["classes"][0]
+    assert gtp["drivers"][0]["points"] == gtp["drivers"][1]["points"] == 700.0   # both crew members score
+    assert gtp["teams"][0] == {"team": "#7 Porsche", "points": 700.0, "wins": 2}
+    assert t["teams_label"] == "Cars" and t["points_note"]
+
+
+def test_shared_rows_detected_for_per_driver_sources():
+    df = pd.DataFrame(_rows(2026, 1, "2026-03-01", "Hypercar", [("8", ["a"], "Toyota")])
+                      + _rows(2026, 1, "2026-03-01", "Hypercar", [("8", ["b"], "Toyota")]))
+    assert shared_rows(df)
+    t = table_standings(df, "wec", 2026)
+    assert len(t["classes"][0]["teams"]) == 1    # the car counted once
+
+
+def test_status_final_after_a_long_break_and_estimate_while_running():
+    df = pd.DataFrame(_rows(2025, 1, "2025-03-01", "", [("1", ["a"], "T")])
+                      + _rows(2025, 2, "2025-04-01", "", [("1", ["a"], "T")])
+                      + _rows(2026, 1, "2026-03-01", "", [("1", ["a"], "T")]))
+    running = season_status(df, [], today=dt.date(2026, 3, 10))
+    assert running["status"] == "in_progress" and running["estimated_left"] == ["race"]
+    assert season_status(df, [], today=dt.date(2026, 6, 1))["status"] == "final"
+    assert season_status(df, [{"round": 2}], today=dt.date(2026, 6, 1))["status"] == "in_progress"

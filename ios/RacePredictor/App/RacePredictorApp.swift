@@ -135,7 +135,7 @@ struct AboutView: View {
         List {
             Section("How it works") {
                 Text("Each series has its own model. Every competitor gets a strength from an Elo rating plus recent form, team or constructor form, track history and qualifying pace, with weights fitted to that series' own results. The race is then simulated 20,000 times (you can change the number in Settings); retirements are simulated separately.")
-                Text("The championship plays the remaining races of the season the same way, thousands of times, and adds the points to the current standings.")
+                Text("The championship plays the remaining races of the season the same way, thousands of times, and adds the points to the current standings. Where the rest of the schedule is unknown, or a series runs several classes, the tab shows the points table instead, per class. Series whose source publishes no points are scored with their standard points by finishing position, which leaves out bonus points and penalties.")
                 Text("Everything is refitted twice a week. If you unlock model tuning in Settings, you can move the weights yourself and the app re-runs the simulation on your phone.")
             }
             Section("Data") {

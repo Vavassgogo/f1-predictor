@@ -306,16 +306,33 @@ def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40,
     nxt = next_race_inputs(model, df, nxt_cal["weights"], nxt_cal["tau"], snaps=snaps)
     upcoming = upcoming or []
     nxt["event"] = upcoming[0] if upcoming else None
-    champ = None
-    from .championship import POINTS, project, remaining_sessions  # late import: championship imports model
-    # Without a published schedule the remaining races are unknown: project only once
-    # the season is plainly over (no race for six weeks), never from a partial table.
-    last_date = str(df.loc[df["season"] == df["season"].max(), "date"].max() or "")
-    season_over = bool(last_date) and (dt.date.today() - dt.date.fromisoformat(last_date[:10])).days > 42
-    if model.id in POINTS and (upcoming or season_over):
+    champ, table = None, None
+    from .championship import POINTS, project, remaining_sessions, season_status, shared_rows, table_standings
+    status = season_status(df, upcoming)
+    season = status["season"]
+    try:
+        table = table_standings(df, model.id, season)
+        table["status"] = status["status"]
+    except Exception as e:  # noqa: BLE001 - the race prediction stands on its own
+        table = {"error": str(e)}
+    cur = df[df["season"] == season]
+    single = cur["car_class"].fillna("").nunique() <= 1 and not shared_rows(cur)
+    # A projection needs one field (not several classes) and to know what's left: the
+    # published schedule, or last season's race count while a season is under way.
+    remaining = None
+    if upcoming:
+        remaining = remaining_sessions(df, upcoming)
+    elif status["status"] == "final":
+        remaining = []
+    elif status["estimated_left"]:
+        remaining = status["estimated_left"]
+    # NASCAR's title goes through playoff resets the points sum doesn't capture.
+    playoffs = model.id.startswith("nascar")
+    if model.id in POINTS and single and remaining is not None and not playoffs:
         try:
-            champ = project(model, df, nxt_cal["weights"], nxt_cal["tau"], remaining_sessions(df, upcoming))
-        except Exception as e:  # noqa: BLE001 - the race prediction stands on its own
+            champ = project(model, df, nxt_cal["weights"], nxt_cal["tau"], remaining)
+            champ["remaining_estimated"] = bool(not upcoming and remaining)
+        except Exception as e:  # noqa: BLE001
             champ = {"error": str(e)}
     return {
         "model": model.id, "name": model.name, "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
@@ -335,4 +352,5 @@ def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40,
         "points_depth": model.points_depth, "notes": model.notes,
         "next": nxt,
         "championship": champ,
+        "standings": table,
     }

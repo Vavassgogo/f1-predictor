@@ -44,9 +44,11 @@ public struct SeriesModel: Codable, Sendable {
     public let notes: String?
     public let next: NextRace
     public let championship: Championship?
+    /// Points tables for every series, per class; present even where no projection is possible.
+    public let standings: Standings?
 
     enum CodingKeys: String, CodingKey {
-        case model, name, seasons, weights, bounds, tau, calibration, accuracy, notes, next, championship
+        case model, name, seasons, weights, bounds, tau, calibration, accuracy, notes, next, championship, standings
         case generatedUTC = "generated_utc"
         case racesInHistory = "races_in_history"
         case defaultWeights = "default_weights"
@@ -173,11 +175,77 @@ public struct Championship: Codable, Sendable {
     public let drivers: [ChampionshipDriver]?
     public let teams: [ChampionshipTeam]?
     public let error: String?
+    /// The remaining races come from last season's count, not a published schedule.
+    public let remainingEstimated: Bool?
+    public let pointsNote: String?
+
+    enum CodingKeys: String, CodingKey {
+        case season, remaining, sims, drivers, teams, error
+        case remainingEstimated = "remaining_estimated"
+        case pointsNote = "points_note"
+    }
 
     public var isUsable: Bool { error == nil && !(drivers ?? []).isEmpty }
     /// No sessions left, or the title can no longer change hands in any simulation.
     public var driversDecided: Bool { (drivers?.first?.pChampion ?? 0) > 0.9995 }
     public var teamsDecided: Bool { (teams?.first?.pChampion ?? 0) > 0.9995 }
+}
+
+/// `standings` in models/{series}.json (racepredict/championship.py: table_standings).
+public struct Standings: Codable, Sendable {
+    public let season: Int?
+    public let status: String?
+    public let classes: [StandingsClass]?
+    public let teamsLabel: String?
+    public let racesRun: Int?
+    public let afterRound: Int?
+    public let lastRace: String?
+    public let pointsNote: String?
+    public let note: String?
+    public let error: String?
+
+    enum CodingKeys: String, CodingKey {
+        case season, status, classes, note, error
+        case teamsLabel = "teams_label"
+        case racesRun = "races_run"
+        case afterRound = "after_round"
+        case lastRace = "last_race"
+        case pointsNote = "points_note"
+    }
+
+    public var isFinal: Bool { status == "final" }
+    public var isUsable: Bool { error == nil && (classes ?? []).contains { !$0.drivers.isEmpty } }
+    public var usableClasses: [StandingsClass] { (classes ?? []).filter { !$0.drivers.isEmpty } }
+}
+
+public struct StandingsClass: Codable, Sendable, Identifiable {
+    public var id: String { name ?? "" }
+    public let name: String?
+    public let drivers: [StandingsDriver]
+    public let teams: [StandingsTeam]
+
+    enum CodingKeys: String, CodingKey {
+        case name = "class"
+        case drivers, teams
+    }
+}
+
+public struct StandingsDriver: Codable, Sendable, Identifiable, Hashable {
+    public let id: String
+    public let name: String
+    public let number: String
+    public let team: String
+    public let points: Double
+    public let wins: Int
+    public let podiums: Int?
+    public let starts: Int?
+}
+
+public struct StandingsTeam: Codable, Sendable, Identifiable, Hashable {
+    public var id: String { team }
+    public let team: String
+    public let points: Double
+    public let wins: Int
 }
 
 public struct ChampionshipDriver: Codable, Sendable, Identifiable, Hashable {
