@@ -13,6 +13,7 @@ team next year is a different entry.
 """
 from __future__ import annotations
 
+import re
 import json
 import urllib.request
 from pathlib import Path
@@ -71,6 +72,12 @@ class Dataset:
         return frame(rows)
 
 
+
+def _class(c) -> str:
+    """Class label as published, minus caption words a table parser left in ('for LMGT3')."""
+    c = re.sub(r"(?i)^(for|class)\s+", "", str(c or "").strip())
+    return c
+
 def _rows(season: int, ev: dict, s: dict, data: dict) -> list[dict]:
     out = []
     for r in data["results"]:
@@ -82,8 +89,8 @@ def _rows(season: int, ev: dict, s: dict, data: dict) -> list[dict]:
             "season": season, "round": ev["round"], "date": ev.get("date") or "",
             "event_id": ev["id"], "circuit_id": ev["circuit"]["id"],
             "session": s["id"], "session_type": s["type"],
-            "car_class": r.get("car_class") or "",
-            "entry": f"{season}:{r.get('car_class') or ''}:{r['number']}",
+            "car_class": _class(r.get("car_class")),
+            "entry": f"{season}:{_class(r.get('car_class'))}:{r['number']}",
             "number": r["number"], "drivers": drivers,
             "driver_names": tuple(c["name"] for c in r.get("competitors", [])),
             "team": r.get("team") or "", "constructor": r.get("constructor") or r.get("team") or "",
