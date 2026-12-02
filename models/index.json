@@ -6,7 +6,7 @@
    "top1": 0.6428571428571429,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:52:34+00:00",
+   "generated_utc": "2026-12-02T22:44:23+00:00",
    "next_event": "Abu Dhabi Grand Prix",
    "championship": true
   },
@@ -16,7 +16,7 @@
    "top1": 0.42857142857142855,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:53:00+00:00",
+   "generated_utc": "2026-12-02T22:44:53+00:00",
    "next_event": null,
    "championship": true
   },
@@ -26,7 +26,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:53:20+00:00",
+   "generated_utc": "2026-12-02T22:45:14+00:00",
    "next_event": null,
    "championship": true
   },
@@ -36,7 +36,7 @@
    "top1": 0.5714285714285714,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:53:37+00:00",
+   "generated_utc": "2026-12-02T22:45:34+00:00",
    "next_event": null,
    "championship": true
   },
@@ -46,7 +46,7 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:53:47+00:00",
+   "generated_utc": "2026-12-02T22:45:45+00:00",
    "next_event": null,
    "championship": true
   },
@@ -56,7 +56,7 @@
    "top1": 0.0,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:54:55+00:00",
+   "generated_utc": "2026-12-02T22:46:27+00:00",
    "next_event": null,
    "championship": false
   },
@@ -66,7 +66,7 @@
    "top1": 0.14285714285714285,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:55:46+00:00",
+   "generated_utc": "2026-12-02T22:47:04+00:00",
    "next_event": null,
    "championship": false
   },
@@ -76,7 +76,7 @@
    "top1": 0.35714285714285715,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-02T19:56:18+00:00",
+   "generated_utc": "2026-12-02T22:47:31+00:00",
    "next_event": null,
    "championship": false
   },
@@ -86,27 +86,27 @@
    "top1": 0.17391304347826086,
    "races": 46,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:57:09+00:00",
+   "generated_utc": "2026-12-02T22:48:00+00:00",
    "next_event": null,
    "championship": false
   },
   "imsa-mpc": {
    "name": "IMSA Michelin Pilot Challenge",
-   "skill": 0.019657987316607728,
-   "top1": 0.15384615384615385,
+   "skill": 0.021600784499202774,
+   "top1": 0.11538461538461539,
    "races": 26,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:57:33+00:00",
+   "generated_utc": "2026-12-02T22:48:17+00:00",
    "next_event": null,
    "championship": false
   },
   "elms": {
    "name": "European Le Mans Series",
-   "skill": 0.027268153843136744,
+   "skill": 0.027268153843136633,
    "top1": 0.2222222222222222,
    "races": 36,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:57:45+00:00",
+   "generated_utc": "2026-12-02T22:48:27+00:00",
    "next_event": null,
    "championship": false
   },
@@ -116,7 +116,7 @@
    "top1": 0.09375,
    "races": 32,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:57:55+00:00",
+   "generated_utc": "2026-12-02T22:48:37+00:00",
    "next_event": null,
    "championship": false
   },
@@ -126,17 +126,17 @@
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-02T19:57:59+00:00",
+   "generated_utc": "2026-12-02T22:48:41+00:00",
    "next_event": null,
    "championship": false
   },
   "f2": {
    "name": "FIA Formula 2",
-   "skill": 0.05152854329476442,
+   "skill": 0.05267484401911049,
    "top1": 0.21428571428571427,
    "races": 14,
-   "fitted": false,
-   "generated_utc": "2026-12-02T19:58:19+00:00",
+   "fitted": true,
+   "generated_utc": "2026-12-02T22:49:04+00:00",
    "next_event": null,
    "championship": false
   },
@@ -146,7 +146,7 @@
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:58:35+00:00",
+   "generated_utc": "2026-12-02T22:49:22+00:00",
    "next_event": null,
    "championship": true
   },
@@ -156,7 +156,7 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-02T19:58:44+00:00",
+   "generated_utc": "2026-12-02T22:49:33+00:00",
    "next_event": null,
    "championship": true
   },
@@ -166,7 +166,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-02T19:58:57+00:00",
+   "generated_utc": "2026-12-02T22:49:44+00:00",
    "next_event": null,
    "championship": true
   },
@@ -176,7 +176,7 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:59:05+00:00",
+   "generated_utc": "2026-12-02T22:49:53+00:00",
    "next_event": null,
    "championship": true
   },
@@ -186,7 +186,7 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-02T19:59:35+00:00",
+   "generated_utc": "2026-12-02T22:50:16+00:00",
    "next_event": null,
    "championship": true
   },
@@ -196,7 +196,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:59:45+00:00",
+   "generated_utc": "2026-12-02T22:50:24+00:00",
    "next_event": null,
    "championship": true
   },
@@ -206,7 +206,7 @@
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-02T19:59:55+00:00",
+   "generated_utc": "2026-12-02T22:50:37+00:00",
    "next_event": null,
    "championship": true
   },
@@ -216,7 +216,7 @@
    "top1": 0.23076923076923078,
    "races": 13,
    "fitted": false,
-   "generated_utc": "2026-12-02T20:00:14+00:00",
+   "generated_utc": "2026-12-02T22:51:00+00:00",
    "next_event": null,
    "championship": false
   },
@@ -226,7 +226,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-02T20:00:31+00:00",
+   "generated_utc": "2026-12-02T22:51:20+00:00",
    "next_event": null,
    "championship": true
   },
@@ -236,7 +236,7 @@
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-02T20:00:42+00:00",
+   "generated_utc": "2026-12-02T22:51:32+00:00",
    "next_event": null,
    "championship": true
   },
@@ -246,7 +246,7 @@
    "top1": 0.045454545454545456,
    "races": 22,
    "fitted": true,
-   "generated_utc": "2026-12-02T20:01:00+00:00",
+   "generated_utc": "2026-12-02T22:51:52+00:00",
    "next_event": null,
    "championship": false
   }
