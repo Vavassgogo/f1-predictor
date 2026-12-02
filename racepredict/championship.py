@@ -246,12 +246,20 @@ def table_standings(df: pd.DataFrame, series: str, season: int) -> dict:
             "note": SERIES_NOTES.get(series)}
 
 
-def season_status(df: pd.DataFrame, upcoming: list[dict], today=None) -> dict:
+def season_status(df: pd.DataFrame, upcoming: list[dict], today=None, schedule: dict | None = None) -> dict:
     """'final' once the season has plainly ended, else 'in_progress', with the number of
-    races presumed left when the series publishes no schedule (last season's count)."""
+    races presumed left when the series publishes no schedule (last season's count).
+    schedule: {'known': bool, 'season': int} from the dataset's upcoming.json."""
     import datetime as dt
     today = today or dt.date.today()
     season = int(df["season"].max())
+    schedule = schedule or {}
+    if schedule.get("known"):
+        # A real schedule: nothing left this season, or the list is already next season's.
+        up_season = schedule.get("season")
+        if not upcoming or (up_season is not None and int(up_season) > season):
+            return {"status": "final", "season": season, "estimated_left": None}
+        return {"status": "in_progress", "season": season, "estimated_left": None}
     cur_n = int(df.loc[df["season"] == season, "race_key"].nunique())
     prev = df[df["season"] == season - 1]
     prev_n = int(prev["race_key"].nunique())

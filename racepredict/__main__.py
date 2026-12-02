@@ -37,7 +37,7 @@ def main(argv=None) -> int:
             if df["race_key"].nunique() < 8:
                 print(f"[{sid}] only {df['race_key'].nunique()} races, skipped")
                 continue
-            out = run_series(MODELS[sid], df, n_races=a.races, upcoming=ds.upcoming(sid))
+            out = run_series(MODELS[sid], df, n_races=a.races, upcoming=ds.upcoming(sid), schedule=ds.schedule(sid))
         except Exception as e:  # noqa: BLE001
             print(f"[{sid}] failed: {e}", file=sys.stderr)
             traceback.print_exc(limit=3)

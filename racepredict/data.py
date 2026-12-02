@@ -53,6 +53,14 @@ class Dataset:
         up = self._get(f"{series}/upcoming.json")
         return up["events"] if up else []
 
+    def schedule(self, series: str) -> dict:
+        """{'known': the source publishes a schedule, 'season': the season it covers}."""
+        up = self._get(f"{series}/upcoming.json") or {}
+        known = up.get("schedule")
+        if known is None:   # files written before the flag existed
+            known = series == "f1" or series.startswith(("moto", "nascar"))
+        return {"known": bool(known), "season": up.get("season")}
+
     def session(self, series: str, season: int, event_id: str, session_id: str) -> dict | None:
         return self._get(f"{series}/{season}/{event_id}/{session_id}.json")
 

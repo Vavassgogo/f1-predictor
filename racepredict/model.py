@@ -281,7 +281,7 @@ def next_race_inputs(model: SeriesModel, df: pd.DataFrame, weights: dict, tau: f
 
 
 def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40,
-               upcoming: list[dict] | None = None) -> dict:
+               upcoming: list[dict] | None = None, schedule: dict | None = None) -> dict:
     """Calibrate, validate and predict: the JSON the iOS app reads for one series."""
     snaps = model.elo_snapshots(df)
     samples = build_samples(model, df, n_races=n_races, snaps=snaps)
@@ -308,8 +308,12 @@ def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40,
     nxt["event"] = upcoming[0] if upcoming else None
     champ, table = None, None
     from .championship import POINTS, project, remaining_sessions, season_status, shared_rows, table_standings
-    status = season_status(df, upcoming)
+    status = season_status(df, upcoming, schedule=schedule)
     season = status["season"]
+    if status["status"] == "final":
+        upcoming_this = []
+    else:
+        upcoming_this = upcoming
     try:
         table = table_standings(df, model.id, season)
         table["status"] = status["status"]
@@ -320,8 +324,8 @@ def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40,
     # A projection needs one field (not several classes) and to know what's left: the
     # published schedule, or last season's race count while a season is under way.
     remaining = None
-    if upcoming:
-        remaining = remaining_sessions(df, upcoming)
+    if upcoming_this:
+        remaining = remaining_sessions(df, upcoming_this)
     elif status["status"] == "final":
         remaining = []
     elif status["estimated_left"]:
@@ -331,7 +335,7 @@ def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40,
     if model.id in POINTS and single and remaining is not None and not playoffs:
         try:
             champ = project(model, df, nxt_cal["weights"], nxt_cal["tau"], remaining)
-            champ["remaining_estimated"] = bool(not upcoming and remaining)
+            champ["remaining_estimated"] = bool(not upcoming_this and remaining)
         except Exception as e:  # noqa: BLE001
             champ = {"error": str(e)}
     return {

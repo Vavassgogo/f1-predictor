@@ -51,3 +51,12 @@ def test_status_final_after_a_long_break_and_estimate_while_running():
     assert running["status"] == "in_progress" and running["estimated_left"] == ["race"]
     assert season_status(df, [], today=dt.date(2026, 6, 1))["status"] == "final"
     assert season_status(df, [{"round": 2}], today=dt.date(2026, 6, 1))["status"] == "in_progress"
+
+
+def test_published_schedule_decides_the_status():
+    df = pd.DataFrame(_rows(2026, 1, "2026-11-20", "", [("1", ["a"], "T")]))
+    today = dt.date(2026, 11, 25)
+    assert season_status(df, [], today=today, schedule={"known": True, "season": 2026})["status"] == "final"
+    nxt = [{"round": 1, "sessions": ["race"]}]
+    assert season_status(df, nxt, today=today, schedule={"known": True, "season": 2027})["status"] == "final"
+    assert season_status(df, nxt, today=today, schedule={"known": True, "season": 2026})["status"] == "in_progress"
