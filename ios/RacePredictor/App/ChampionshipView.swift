@@ -111,7 +111,7 @@ struct ChampionshipView: View {
         let anyLocked = teams ? (c.teams ?? []).contains { $0.securedPosition != nil }
                               : (c.drivers ?? []).contains { $0.securedPosition != nil }
         footnote(["Ordered by expected final points. Chances under 1% are shown as <1%.",
-                  anyLocked ? "A lock means that place is secured: no result in the races left can change it." : nil,
+                  anyLocked ? "Secured: no result in the races left can change that place." : nil,
                   c.pointsNote ?? t?.pointsNote, t?.note])
     }
 
@@ -267,16 +267,12 @@ struct ChampionshipView: View {
             HStack(spacing: 10) {
                 Text("\(rank)").font(.subheadline.weight(.semibold)).monospacedDigit()
                     .foregroundStyle(Palette.secondaryText).frame(width: 20, alignment: .leading)
-                    .overlay(alignment: .topTrailing) {
-                        if secured {
-                            Image(systemName: "lock.fill").font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(Palette.positive).offset(x: 6, y: -4)
-                                .accessibilityLabel("position \(rank) secured")
-                        }
-                    }
                 if let number { NumberBadge(number: number, size: 32) }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    HStack(spacing: 6) {
+                        Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        if secured { SecuredTag(position: rank) }
+                    }
                     Text("\(Int(points.rounded())) pts" + (sub.map { " · \($0)" } ?? ""))
                         .font(.caption).foregroundStyle(Palette.secondaryText).lineLimit(1)
                 }
@@ -289,5 +285,22 @@ struct ChampionshipView: View {
             .padding(.vertical, 8)
             .accessibilityElement(children: .combine)
         }
+    }
+}
+
+/// "P2 secured": the place can no longer change, whatever happens in the races left.
+struct SecuredTag: View {
+    let position: Int
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "lock.fill").font(.system(size: 9, weight: .bold))
+            Text(position == 1 ? "Champion" : "P\(position) secured").font(.caption2.weight(.semibold))
+        }
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .foregroundStyle(Palette.positive)
+        .background(Palette.positive.opacity(0.14), in: Capsule())
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(position == 1 ? "Champion, title secured" : "Position \(position) secured")
     }
 }
