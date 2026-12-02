@@ -96,13 +96,20 @@ struct RaceCard: View {
         }
     }
 
+    /// No race left this season according to the published projection.
+    private var seasonOver: Bool {
+        model.next.event == nil && model.championship?.isUsable == true && (model.championship?.remaining ?? []).isEmpty
+    }
+
     private var eventText: String {
-        guard let ev = model.next.event else { return "Next race" }
+        guard let ev = model.next.event else {
+            return seasonOver ? "Season over · early look at next season" : "Next race · schedule not published"
+        }
         return ev.name.replacingOccurrences(of: " Of ", with: " of ")
     }
 
     private var dateText: String {
-        guard let day = model.next.event?.day else { return "Date not published" }
+        guard let day = model.next.event?.day else { return seasonOver ? "Next season" : "Date to come" }
         return day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
     }
 }
