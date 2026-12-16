@@ -6,7 +6,7 @@
    "top1": 0.5714285714285714,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:19:09+00:00",
+   "generated_utc": "2026-12-16T21:23:28+00:00",
    "next_event": null,
    "championship": true
   },
@@ -16,7 +16,7 @@
    "top1": 0.42857142857142855,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:19:23+00:00",
+   "generated_utc": "2026-12-16T21:23:42+00:00",
    "next_event": null,
    "championship": true
   },
@@ -26,7 +26,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:19:33+00:00",
+   "generated_utc": "2026-12-16T21:23:53+00:00",
    "next_event": null,
    "championship": true
   },
@@ -36,7 +36,7 @@
    "top1": 0.5714285714285714,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:19:43+00:00",
+   "generated_utc": "2026-12-16T21:24:01+00:00",
    "next_event": null,
    "championship": true
   },
@@ -46,17 +46,17 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:19:49+00:00",
+   "generated_utc": "2026-12-16T21:24:05+00:00",
    "next_event": null,
    "championship": true
   },
   "nascar-cup": {
    "name": "NASCAR Cup Series",
-   "skill": 0.038771016235284894,
+   "skill": 0.04082471897120066,
    "top1": 0.0,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:20:13+00:00",
+   "generated_utc": "2026-12-16T21:24:24+00:00",
    "next_event": null,
    "championship": false
   },
@@ -66,7 +66,7 @@
    "top1": 0.14285714285714285,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:20:32+00:00",
+   "generated_utc": "2026-12-16T21:24:38+00:00",
    "next_event": null,
    "championship": false
   },
@@ -76,7 +76,7 @@
    "top1": 0.35714285714285715,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-15T10:20:46+00:00",
+   "generated_utc": "2026-12-16T21:24:49+00:00",
    "next_event": null,
    "championship": false
   },
@@ -86,7 +86,7 @@
    "top1": 0.17391304347826086,
    "races": 46,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:21:08+00:00",
+   "generated_utc": "2026-12-16T21:25:03+00:00",
    "next_event": null,
    "championship": false
   },
@@ -96,17 +96,17 @@
    "top1": 0.15384615384615385,
    "races": 26,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:21:20+00:00",
+   "generated_utc": "2026-12-16T21:25:11+00:00",
    "next_event": null,
    "championship": false
   },
   "elms": {
    "name": "European Le Mans Series",
-   "skill": 0.027268153843136633,
+   "skill": 0.027268153843136744,
    "top1": 0.2222222222222222,
    "races": 36,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:21:27+00:00",
+   "generated_utc": "2026-12-16T21:25:16+00:00",
    "next_event": null,
    "championship": false
   },
@@ -116,7 +116,7 @@
    "top1": 0.09375,
    "races": 32,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:21:34+00:00",
+   "generated_utc": "2026-12-16T21:25:22+00:00",
    "next_event": null,
    "championship": false
   },
@@ -126,7 +126,7 @@
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-15T10:21:36+00:00",
+   "generated_utc": "2026-12-16T21:25:24+00:00",
    "next_event": null,
    "championship": false
   },
@@ -136,7 +136,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-15T10:21:48+00:00",
+   "generated_utc": "2026-12-16T21:25:35+00:00",
    "next_event": null,
    "championship": true
   },
@@ -146,7 +146,7 @@
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:21:57+00:00",
+   "generated_utc": "2026-12-16T21:25:42+00:00",
    "next_event": null,
    "championship": true
   },
@@ -156,7 +156,7 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-15T10:22:02+00:00",
+   "generated_utc": "2026-12-16T21:25:45+00:00",
    "next_event": null,
    "championship": true
   },
@@ -166,7 +166,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-15T10:22:08+00:00",
+   "generated_utc": "2026-12-16T21:25:50+00:00",
    "next_event": null,
    "championship": true
   },
@@ -176,7 +176,7 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:22:12+00:00",
+   "generated_utc": "2026-12-16T21:25:53+00:00",
    "next_event": null,
    "championship": true
   },
@@ -186,7 +186,7 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-15T10:22:23+00:00",
+   "generated_utc": "2026-12-16T21:26:03+00:00",
    "next_event": null,
    "championship": true
   },
@@ -196,7 +196,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:22:28+00:00",
+   "generated_utc": "2026-12-16T21:26:06+00:00",
    "next_event": null,
    "championship": true
   },
@@ -206,7 +206,7 @@
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:22:34+00:00",
+   "generated_utc": "2026-12-16T21:26:12+00:00",
    "next_event": null,
    "championship": true
   },
@@ -216,17 +216,17 @@
    "top1": 0.23076923076923078,
    "races": 13,
    "fitted": false,
-   "generated_utc": "2026-12-15T10:22:42+00:00",
+   "generated_utc": "2026-12-16T21:26:20+00:00",
    "next_event": null,
    "championship": false
   },
   "btcc": {
    "name": "British Touring Car Championship",
-   "skill": 0.07006731963665502,
+   "skill": 0.07024214127706285,
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:22:50+00:00",
+   "generated_utc": "2026-12-16T21:26:27+00:00",
    "next_event": null,
    "championship": true
   },
@@ -236,17 +236,17 @@
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:22:56+00:00",
+   "generated_utc": "2026-12-16T21:26:32+00:00",
    "next_event": null,
    "championship": true
   },
   "gtwc-europe": {
    "name": "GT World Challenge Europe",
-   "skill": 0.0033754927844243943,
+   "skill": 0.003366407658932591,
    "top1": 0.045454545454545456,
    "races": 22,
    "fitted": true,
-   "generated_utc": "2026-12-15T10:23:07+00:00",
+   "generated_utc": "2026-12-16T21:26:43+00:00",
    "next_event": null,
    "championship": false
   }
