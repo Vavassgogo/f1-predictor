@@ -283,7 +283,8 @@ def next_race_inputs(model: SeriesModel, df: pd.DataFrame, weights: dict, tau: f
 
 
 def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40,
-               upcoming: list[dict] | None = None, schedule: dict | None = None) -> dict:
+               upcoming: list[dict] | None = None, schedule: dict | None = None,
+               official: dict | None = None) -> dict:
     """Calibrate, validate and predict: the JSON the iOS app reads for one series."""
     snaps = model.elo_snapshots(df)
     samples = build_samples(model, df, n_races=n_races, snaps=snaps)
@@ -317,7 +318,7 @@ def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40,
     else:
         upcoming_this = upcoming
     try:
-        table = table_standings(df, model.id, season)
+        table = table_standings(df, model.id, season, official)
         table["status"] = status["status"]
     except Exception as e:  # noqa: BLE001 - the race prediction stands on its own
         table = {"error": str(e)}
@@ -336,7 +337,7 @@ def run_series(model: SeriesModel, df: pd.DataFrame, n_races: int = 40,
     playoffs = model.id.startswith("nascar")
     if model.id in POINTS and single and remaining is not None and not playoffs:
         try:
-            champ = project(model, df, nxt_cal["weights"], nxt_cal["tau"], remaining)
+            champ = project(model, df, nxt_cal["weights"], nxt_cal["tau"], remaining, official=official)
             champ["remaining_estimated"] = bool(not upcoming_this and remaining)
         except Exception as e:  # noqa: BLE001
             champ = {"error": str(e)}

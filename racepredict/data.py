@@ -61,6 +61,11 @@ class Dataset:
             known = series == "f1" or series.startswith(("moto", "nascar"))
         return {"known": bool(known), "season": up.get("season")}
 
+    def official(self, series: str, season: int) -> dict | None:
+        """The championship tables as the series prints them (official points), where
+        the dataset has them."""
+        return self._get(f"{series}/{season}/standings.json")
+
     def session(self, series: str, season: int, event_id: str, session_id: str) -> dict | None:
         return self._get(f"{series}/{season}/{event_id}/{session_id}.json")
 
@@ -114,17 +119,26 @@ def _rows(season: int, ev: dict, s: dict, data: dict) -> list[dict]:
 
 def _merge_crews(rows: list[dict]) -> list[dict]:
     """Some sources (Wikipedia's endurance tables) list each driver of a car on a row of
-    its own. One car is one competitor: rows of a session that share class and car
-    number become a single row with the whole crew and the car's best classification."""
+    its own. One car is one competitor: rows of a session with the same class, car number
+    and classification become a single row with the whole crew.
+
+    Two rows that share a number but not a result are two competitors the source gave
+    one number (a stand-in listed under the regular driver's car): the second keeps its
+    own row under an entry of its own, so no race has the same entry twice."""
     merged: dict[tuple, dict] = {}
+    taken: set[tuple] = set()
     out = []
     for r in rows:
         if not re.fullmatch(r"\d{1,3}[A-Za-z]?", str(r["number"])):
             out.append(r)           # a name where the car number should be: leave as published
             continue
-        key = (r["car_class"], r["number"])
+        car = (r["car_class"], r["number"])
+        key = (*car, r["position"], r["status"])
         first = merged.get(key)
         if first is None:
+            if car in taken:
+                r["entry"] = f"{r['entry']}~{r['drivers'][0]}"
+            taken.add(car)
             merged[key] = r
             out.append(r)
             continue
@@ -133,9 +147,6 @@ def _merge_crews(rows: list[dict]) -> list[dict]:
         first["team"] = first["team"] or r["team"]
         first["constructor"] = first["constructor"] or r["constructor"]
         first["points"] = max(first["points"], r["points"])
-        if r["position"] is not None and (first["position"] is None or r["position"] < first["position"]):
-            for k in ("position", "status", "dnf", "dnf_mech", "dnf_acc"):
-                first[k] = r[k]
     return out
 
 
