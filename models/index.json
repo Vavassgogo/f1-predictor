@@ -2,11 +2,11 @@
  "models": {
   "f1": {
    "name": "Formula 1",
-   "skill": 0.22997415039177305,
+   "skill": 0.22977427317909593,
    "top1": 0.5714285714285714,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:20:18+00:00",
+   "generated_utc": "2026-12-27T18:09:24+00:00",
    "next_event": null,
    "championship": true
   },
@@ -16,7 +16,7 @@
    "top1": 0.42857142857142855,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:20:38+00:00",
+   "generated_utc": "2026-12-27T18:09:57+00:00",
    "next_event": null,
    "championship": true
   },
@@ -26,7 +26,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:20:51+00:00",
+   "generated_utc": "2026-12-27T18:10:20+00:00",
    "next_event": null,
    "championship": true
   },
@@ -36,7 +36,7 @@
    "top1": 0.5714285714285714,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:21:03+00:00",
+   "generated_utc": "2026-12-27T18:10:42+00:00",
    "next_event": null,
    "championship": true
   },
@@ -46,7 +46,7 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:21:09+00:00",
+   "generated_utc": "2026-12-27T18:10:54+00:00",
    "next_event": null,
    "championship": true
   },
@@ -56,8 +56,8 @@
    "top1": 0.0,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:21:45+00:00",
-   "next_event": null,
+   "generated_utc": "2026-12-27T18:11:47+00:00",
+   "next_event": "DAYTONA 500",
    "championship": false
   },
   "nascar-oreilly": {
@@ -66,8 +66,8 @@
    "top1": 0.14285714285714285,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:22:12+00:00",
-   "next_event": null,
+   "generated_utc": "2026-12-27T18:12:32+00:00",
+   "next_event": "United Rentals 300",
    "championship": false
   },
   "nascar-truck": {
@@ -76,8 +76,8 @@
    "top1": 0.35714285714285715,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-27T16:22:30+00:00",
-   "next_event": null,
+   "generated_utc": "2026-12-27T18:13:07+00:00",
+   "next_event": "NASCAR FedEx Freight Truck Series Race at Daytona",
    "championship": false
   },
   "imsa": {
@@ -86,7 +86,7 @@
    "top1": 0.17391304347826086,
    "races": 46,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:22:54+00:00",
+   "generated_utc": "2026-12-27T18:13:38+00:00",
    "next_event": null,
    "championship": false
   },
@@ -96,67 +96,67 @@
    "top1": 0.15384615384615385,
    "races": 26,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:23:09+00:00",
+   "generated_utc": "2026-12-27T18:13:57+00:00",
    "next_event": null,
    "championship": false
   },
   "elms": {
    "name": "European Le Mans Series",
-   "skill": 0.026948904402250284,
+   "skill": 0.025326072888793405,
    "top1": 0.2222222222222222,
    "races": 36,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:23:17+00:00",
+   "generated_utc": "2026-12-27T18:14:09+00:00",
    "next_event": null,
    "championship": false
   },
   "wec": {
    "name": "FIA World Endurance Championship",
-   "skill": 0.01067399518133183,
+   "skill": 0.00497525091927109,
    "top1": 0.125,
    "races": 32,
    "fitted": false,
-   "generated_utc": "2026-12-27T16:23:24+00:00",
+   "generated_utc": "2026-12-27T18:14:18+00:00",
    "next_event": null,
    "championship": false
   },
   "alms": {
    "name": "Asian Le Mans Series",
-   "skill": 0.018961489114800334,
-   "top1": 0.14285714285714285,
-   "races": 14,
-   "fitted": false,
-   "generated_utc": "2026-12-27T16:23:27+00:00",
+   "skill": 0.007290459407913508,
+   "top1": 0.15,
+   "races": 20,
+   "fitted": true,
+   "generated_utc": "2026-12-27T18:14:24+00:00",
    "next_event": null,
    "championship": false
   },
   "f2": {
    "name": "FIA Formula 2",
-   "skill": 0.06322428585085893,
+   "skill": 0.06427311909889533,
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-27T16:23:42+00:00",
+   "generated_utc": "2026-12-27T18:14:51+00:00",
    "next_event": null,
    "championship": true
   },
   "f3": {
    "name": "FIA Formula 3",
-   "skill": 0.020149313461319096,
+   "skill": 0.02042665630902818,
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:23:53+00:00",
+   "generated_utc": "2026-12-27T18:15:12+00:00",
    "next_event": null,
    "championship": true
   },
   "f1-academy": {
    "name": "F1 Academy",
-   "skill": 0.08614968149652391,
-   "top1": 0.2857142857142857,
+   "skill": 0.08299015372772245,
+   "top1": 0.35714285714285715,
    "races": 14,
-   "fitted": false,
-   "generated_utc": "2026-12-27T16:24:00+00:00",
+   "fitted": true,
+   "generated_utc": "2026-12-27T18:15:24+00:00",
    "next_event": null,
    "championship": true
   },
@@ -166,7 +166,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-27T16:24:08+00:00",
+   "generated_utc": "2026-12-27T18:15:38+00:00",
    "next_event": null,
    "championship": true
   },
@@ -176,7 +176,7 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:24:14+00:00",
+   "generated_utc": "2026-12-27T18:15:48+00:00",
    "next_event": null,
    "championship": true
   },
@@ -186,37 +186,37 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-27T16:24:29+00:00",
+   "generated_utc": "2026-12-27T18:16:15+00:00",
    "next_event": null,
    "championship": true
   },
   "super-formula": {
    "name": "Super Formula",
-   "skill": 0.050954376921624966,
+   "skill": 0.046491126792169934,
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:24:34+00:00",
+   "generated_utc": "2026-12-27T18:16:24+00:00",
    "next_event": null,
    "championship": true
   },
   "formula-e": {
    "name": "Formula E",
-   "skill": 0.0029250842630955676,
-   "top1": 0.07142857142857142,
+   "skill": 0.0046286546369669335,
+   "top1": 0.14285714285714285,
    "races": 14,
-   "fitted": true,
-   "generated_utc": "2026-12-27T16:24:40+00:00",
+   "fitted": false,
+   "generated_utc": "2026-12-27T18:16:37+00:00",
    "next_event": null,
    "championship": true
   },
   "supercars": {
    "name": "Supercars Championship",
-   "skill": 0.10841759904230985,
-   "top1": 0.23076923076923078,
-   "races": 13,
-   "fitted": false,
-   "generated_utc": "2026-12-27T16:24:50+00:00",
+   "skill": 0.09982487978723631,
+   "top1": 0.14285714285714285,
+   "races": 14,
+   "fitted": true,
+   "generated_utc": "2026-12-27T18:16:59+00:00",
    "next_event": null,
    "championship": false
   },
@@ -226,27 +226,27 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:24:59+00:00",
+   "generated_utc": "2026-12-27T18:17:22+00:00",
    "next_event": null,
    "championship": true
   },
   "dtm": {
    "name": "DTM",
-   "skill": 0.001590847433022069,
+   "skill": 0.0038805110044046742,
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:25:05+00:00",
+   "generated_utc": "2026-12-27T18:17:34+00:00",
    "next_event": null,
    "championship": true
   },
   "gtwc-europe": {
    "name": "GT World Challenge Europe",
-   "skill": 0.006940793678627766,
-   "top1": 0.0,
-   "races": 22,
+   "skill": -0.004145793250650565,
+   "top1": 0.1111111111111111,
+   "races": 18,
    "fitted": true,
-   "generated_utc": "2026-12-27T16:25:16+00:00",
+   "generated_utc": "2026-12-27T18:17:48+00:00",
    "next_event": null,
    "championship": false
   }
