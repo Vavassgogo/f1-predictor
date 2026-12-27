@@ -68,3 +68,15 @@ def test_secured_positions_need_a_margin_bigger_than_the_points_left():
     locked = secured_positions(pts, 25)
     assert locked == {"ant": 1, "ver": 2, "nor": 5}     # Russell and Leclerc can still swap
     assert secured_positions({"a": 100, "b": 75}, 25) == {}   # a tie would go to countback
+
+
+def test_one_row_per_car_when_the_source_lists_each_driver():
+    from racepredict.data import _merge_crews
+    row = lambda num, drv, pos, cls="Hypercar": {
+        "car_class": cls, "number": num, "position": pos, "status": "finished", "dnf": 0, "dnf_mech": 0,
+        "dnf_acc": 0, "drivers": (drv,), "driver_names": (drv.title(),), "team": "T", "constructor": "T", "points": 25.0}
+    out = _merge_crews([row("8", "buemi", 1), row("8", "hartley", 1), row("8", "hirakawa", 1), row("51", "calado", 2),
+                        row("8", "someone", 3, cls="LMGT3"), row("jane-doe", "jane-doe", 4)])
+    assert [(r["number"], r["car_class"], len(r["drivers"])) for r in out] == [
+        ("8", "Hypercar", 3), ("51", "Hypercar", 1), ("8", "LMGT3", 1), ("jane-doe", "Hypercar", 1)]
+    assert out[0]["driver_names"] == ("Buemi", "Hartley", "Hirakawa")

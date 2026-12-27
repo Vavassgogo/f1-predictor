@@ -257,6 +257,8 @@ def next_race_inputs(model: SeriesModel, df: pd.DataFrame, weights: dict, tau: f
     for cls, rows_all in df[df["season"] == last_season].groupby("car_class", sort=False):
         last_key = max(rows_all["race_key"])
         rows = rows_all[rows_all["race_key"] == last_key]
+        # one row per car: a source that still lists a car twice must not field it twice
+        rows = rows.sort_values("position", na_position="last").drop_duplicates("entry")
         f = field_from_rows(rows, circuit_id=circuit_id, session_type=session_type, use_grid=False)
         base = np.array([elo.entry_logit(ratings, m) for m in f.members])
         z = model.feature_values(df, f)

@@ -92,7 +92,8 @@ def _rows(season: int, ev: dict, s: dict, data: dict) -> list[dict]:
         status = r["status"]
         if status in ("dns", "dnq"):
             continue                       # never took the start: not part of the race
-        drivers = tuple(c["id"] for c in r.get("competitors", [])) or (r["number"],)
+        crew = list({c["id"]: c for c in r.get("competitors", [])}.values())     # a driver listed twice counts once
+        drivers = tuple(c["id"] for c in crew) or (r["number"],)
         out.append({
             "season": season, "round": ev["round"], "date": ev.get("date") or "",
             "event_id": ev["id"], "circuit_id": ev["circuit"]["id"],
@@ -100,7 +101,7 @@ def _rows(season: int, ev: dict, s: dict, data: dict) -> list[dict]:
             "car_class": _class(r.get("car_class")),
             "entry": f"{season}:{_class(r.get('car_class'))}:{r['number']}",
             "number": r["number"], "drivers": drivers,
-            "driver_names": tuple(c["name"] for c in r.get("competitors", [])),
+            "driver_names": tuple(c["name"] for c in crew),
             "team": r.get("team") or "", "constructor": r.get("constructor") or r.get("team") or "",
             "position": r.get("position"), "status": status,
             "dnf": int(status.startswith("dnf") or status == "dsq"),
@@ -108,6 +109,33 @@ def _rows(season: int, ev: dict, s: dict, data: dict) -> list[dict]:
             "dnf_acc": int(status == "dnf_accident"),
             "grid": r.get("grid"), "laps": r.get("laps"), "points": r.get("points") or 0.0,
         })
+    return _merge_crews(out)
+
+
+def _merge_crews(rows: list[dict]) -> list[dict]:
+    """Some sources (Wikipedia's endurance tables) list each driver of a car on a row of
+    its own. One car is one competitor: rows of a session that share class and car
+    number become a single row with the whole crew and the car's best classification."""
+    merged: dict[tuple, dict] = {}
+    out = []
+    for r in rows:
+        if not re.fullmatch(r"\d{1,3}[A-Za-z]?", str(r["number"])):
+            out.append(r)           # a name where the car number should be: leave as published
+            continue
+        key = (r["car_class"], r["number"])
+        first = merged.get(key)
+        if first is None:
+            merged[key] = r
+            out.append(r)
+            continue
+        first["drivers"] += tuple(d for d in r["drivers"] if d not in first["drivers"])
+        first["driver_names"] += tuple(n for n in r["driver_names"] if n not in first["driver_names"])
+        first["team"] = first["team"] or r["team"]
+        first["constructor"] = first["constructor"] or r["constructor"]
+        first["points"] = max(first["points"], r["points"])
+        if r["position"] is not None and (first["position"] is None or r["position"] < first["position"]):
+            for k in ("position", "status", "dnf", "dnf_mech", "dnf_acc"):
+                first[k] = r[k]
     return out
 
 
