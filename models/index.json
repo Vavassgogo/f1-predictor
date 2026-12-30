@@ -6,7 +6,7 @@
    "top1": 0.5714285714285714,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T22:58:34+00:00",
+   "generated_utc": "2026-12-30T19:54:20+00:00",
    "next_event": null,
    "championship": true
   },
@@ -16,7 +16,7 @@
    "top1": 0.42857142857142855,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T22:59:01+00:00",
+   "generated_utc": "2026-12-30T19:54:56+00:00",
    "next_event": null,
    "championship": true
   },
@@ -26,7 +26,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T22:59:19+00:00",
+   "generated_utc": "2026-12-30T19:55:19+00:00",
    "next_event": null,
    "championship": true
   },
@@ -36,7 +36,7 @@
    "top1": 0.5714285714285714,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T22:59:37+00:00",
+   "generated_utc": "2026-12-30T19:55:42+00:00",
    "next_event": null,
    "championship": true
   },
@@ -46,7 +46,7 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T22:59:45+00:00",
+   "generated_utc": "2026-12-30T19:55:53+00:00",
    "next_event": null,
    "championship": true
   },
@@ -56,7 +56,7 @@
    "top1": 0.0,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:00:40+00:00",
+   "generated_utc": "2026-12-30T19:56:55+00:00",
    "next_event": "DAYTONA 500",
    "championship": false
   },
@@ -66,7 +66,7 @@
    "top1": 0.14285714285714285,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:01:29+00:00",
+   "generated_utc": "2026-12-30T19:57:44+00:00",
    "next_event": "United Rentals 300",
    "championship": false
   },
@@ -76,7 +76,7 @@
    "top1": 0.35714285714285715,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-28T23:02:02+00:00",
+   "generated_utc": "2026-12-30T19:58:22+00:00",
    "next_event": "NASCAR FedEx Freight Truck Series Race at Daytona",
    "championship": false
   },
@@ -86,7 +86,7 @@
    "top1": 0.17391304347826086,
    "races": 46,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:02:29+00:00",
+   "generated_utc": "2026-12-30T19:58:51+00:00",
    "next_event": null,
    "championship": false
   },
@@ -96,7 +96,7 @@
    "top1": 0.15384615384615385,
    "races": 26,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:02:47+00:00",
+   "generated_utc": "2026-12-30T19:59:11+00:00",
    "next_event": null,
    "championship": false
   },
@@ -106,7 +106,7 @@
    "top1": 0.2222222222222222,
    "races": 36,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:02:57+00:00",
+   "generated_utc": "2026-12-30T19:59:23+00:00",
    "next_event": null,
    "championship": false
   },
@@ -116,7 +116,7 @@
    "top1": 0.125,
    "races": 32,
    "fitted": false,
-   "generated_utc": "2026-12-28T23:03:03+00:00",
+   "generated_utc": "2026-12-30T19:59:32+00:00",
    "next_event": null,
    "championship": false
   },
@@ -126,7 +126,7 @@
    "top1": 0.15,
    "races": 20,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:03:07+00:00",
+   "generated_utc": "2026-12-30T19:59:37+00:00",
    "next_event": null,
    "championship": false
   },
@@ -136,7 +136,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-28T23:03:29+00:00",
+   "generated_utc": "2026-12-30T20:00:06+00:00",
    "next_event": null,
    "championship": true
   },
@@ -146,7 +146,7 @@
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:03:45+00:00",
+   "generated_utc": "2026-12-30T20:00:27+00:00",
    "next_event": null,
    "championship": true
   },
@@ -156,7 +156,7 @@
    "top1": 0.35714285714285715,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:03:53+00:00",
+   "generated_utc": "2026-12-30T20:00:38+00:00",
    "next_event": null,
    "championship": true
   },
@@ -166,7 +166,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-28T23:04:06+00:00",
+   "generated_utc": "2026-12-30T20:00:53+00:00",
    "next_event": null,
    "championship": true
   },
@@ -176,7 +176,7 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:04:15+00:00",
+   "generated_utc": "2026-12-30T20:01:04+00:00",
    "next_event": null,
    "championship": true
   },
@@ -186,7 +186,7 @@
    "top1": 0.2857142857142857,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-28T23:04:49+00:00",
+   "generated_utc": "2026-12-30T20:01:31+00:00",
    "next_event": null,
    "championship": true
   },
@@ -196,7 +196,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:04:54+00:00",
+   "generated_utc": "2026-12-30T20:01:40+00:00",
    "next_event": null,
    "championship": true
   },
@@ -206,7 +206,7 @@
    "top1": 0.14285714285714285,
    "races": 14,
    "fitted": false,
-   "generated_utc": "2026-12-28T23:05:03+00:00",
+   "generated_utc": "2026-12-30T20:01:53+00:00",
    "next_event": null,
    "championship": true
   },
@@ -216,7 +216,7 @@
    "top1": 0.14285714285714285,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:05:17+00:00",
+   "generated_utc": "2026-12-30T20:02:15+00:00",
    "next_event": null,
    "championship": false
   },
@@ -226,7 +226,7 @@
    "top1": 0.21428571428571427,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:05:31+00:00",
+   "generated_utc": "2026-12-30T20:02:38+00:00",
    "next_event": null,
    "championship": true
   },
@@ -236,7 +236,7 @@
    "top1": 0.07142857142857142,
    "races": 14,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:05:39+00:00",
+   "generated_utc": "2026-12-30T20:02:52+00:00",
    "next_event": null,
    "championship": true
   },
@@ -246,7 +246,7 @@
    "top1": 0.1111111111111111,
    "races": 18,
    "fitted": true,
-   "generated_utc": "2026-12-28T23:05:49+00:00",
+   "generated_utc": "2026-12-30T20:03:05+00:00",
    "next_event": null,
    "championship": false
   }
