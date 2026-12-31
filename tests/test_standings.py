@@ -167,3 +167,12 @@ def test_official_tables_find_their_class_by_who_is_in_them():
     assert [d["id"] for d in gtp["drivers"]] == ["a", "b", "c", "d"] and gtp["drivers"][0]["points"] == 760.0
     assert gtd["drivers"][0]["id"] == "g"
     assert gtp["teams"][0] == {"team": "#7 Porsche", "points": 760.0, "wins": 2}
+
+
+def test_cars_outside_the_championship_are_left_out():
+    from racepredict.data import _rows as data_rows
+    ev = {"id": "04-lms", "round": 4, "date": "2025-06-15", "circuit": {"id": "le-mans"}}
+    r = lambda num, pos, **kw: {"number": num, "position": pos, "status": "finished", "car_class": "LMP2", "team": "T",
+                                "competitors": [{"id": f"d{num}", "name": f"D {num}"}], **kw}
+    out = data_rows(2025, ev, {"id": "race", "type": "race"}, {"results": [r("8", 1), r("99", 2, guest=True), r("7", 3, guest=None)]})
+    assert [x["number"] for x in out] == ["8", "7"]

@@ -95,8 +95,8 @@ def _rows(season: int, ev: dict, s: dict, data: dict) -> list[dict]:
     out = []
     for r in data["results"]:
         status = r["status"]
-        if status in ("dns", "dnq"):
-            continue                       # never took the start: not part of the race
+        if status in ("dns", "dnq") or r.get("guest"):
+            continue                       # never took the start, or not in the championship
         crew = list({c["id"]: c for c in r.get("competitors", [])}.values())     # a driver listed twice counts once
         drivers = tuple(c["id"] for c in crew) or (r["number"],)
         out.append({
